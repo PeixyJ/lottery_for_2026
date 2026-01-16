@@ -1,0 +1,2295 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>浙江恒云智联 2026 年年会抽奖</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            overflow: hidden;
+            background-color: #8b0000;
+        }
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+        }
+        #upload-container {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 100;
+        }
+        #fc-rate-input {
+            padding: 10px;
+            border: 2px solid #d4af37;
+            border-radius: 8px;
+            font-size: 14px;
+            text-align: center;
+            background: white;
+            color: #8b0000;
+            font-weight: bold;
+        }
+        #upload-btn, #reset-btn, #send-btn, #firework-btn, #clear-fc-btn, #spawn-fc-btn, #fc-rain-btn, #lottery-btn, #lottery-reset-btn, #bounce-btn, #shake-btn, #upload-ground-btn, #add-text-btn, #clear-text-btn, #import-model-btn, #clear-model-btn, #deselect-model-btn, #reset-model-color-btn, #reset-camera-btn, #load-scene-btn, #save-scene-btn, #add-obstacle-btn, #clear-obstacles-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #d4af37, #f4e04d);
+            color: #8b0000;
+            border: 2px solid #d4af37;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            margin-right: 10px;
+            text-shadow: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        #upload-btn:hover, #reset-btn:hover, #send-btn:hover, #firework-btn:hover, #clear-fc-btn:hover, #spawn-fc-btn:hover, #fc-rain-btn:hover, #lottery-btn:hover, #lottery-reset-btn:hover, #bounce-btn:hover, #shake-btn:hover, #upload-ground-btn:hover, #add-text-btn:hover, #clear-text-btn:hover, #import-model-btn:hover, #clear-model-btn:hover, #deselect-model-btn:hover, #reset-model-color-btn:hover, #reset-camera-btn:hover, #load-scene-btn:hover, #save-scene-btn:hover, #add-obstacle-btn:hover, #clear-obstacles-btn:hover {
+            background: linear-gradient(135deg, #f4e04d, #d4af37);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+        }
+        #lottery-btn {
+            background: linear-gradient(135deg, #ff0000, #cc0000);
+            color: #ffd700;
+            border-color: #ffd700;
+            font-size: 16px;
+            padding: 12px 24px;
+        }
+        #lottery-btn:hover {
+            background: linear-gradient(135deg, #ff3333, #ff0000);
+        }
+        #message-input {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            margin-right: 10px;
+            width: 150px;
+        }
+        #file-input {
+            display: none;
+        }
+        #banner {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(135deg, #8b0000, #cc0000, #8b0000);
+            color: #ffd700;
+            text-align: center;
+            padding: 15px 20px;
+            font-size: 28px;
+            font-weight: bold;
+            z-index: 101;
+            border-bottom: 3px solid #ffd700;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            font-family: "Microsoft YaHei", "SimHei", sans-serif;
+            letter-spacing: 4px;
+        }
+        #banner::before, #banner::after {
+            content: "🎊";
+            margin: 0 15px;
+        }
+        #upload-container {
+            top: 80px;
+        }
+    </style>
+</head>
+<body>
+    <div id="banner">浙江恒云智联数字科技有限公司 2026 年年会</div>
+    <div id="upload-container">
+        <button id="upload-btn">上传图片</button>
+        <input type="file" id="file-input" accept="image/*">
+        <button id="reset-btn">重置位置</button>
+        <input type="text" id="message-input" placeholder="输入消息...">
+        <button id="send-btn">发送</button>
+        <button id="firework-btn">放烟花</button>
+        <button id="clear-fc-btn">清除鞭炮</button>
+        <button id="spawn-fc-btn">重新放鞭炮</button>
+        <input type="number" id="fc-rate-input" placeholder="每秒掉落数" min="0" max="20" value="0" style="width:80px;">
+        <button id="fc-rain-btn">开始掉落</button>
+        <button id="lottery-btn">抽奖</button>
+        <button id="lottery-reset-btn">重置抽奖</button>
+        <button id="add-ball-btn">新增球球</button>
+        <button id="remove-ball-btn">减少球球</button>
+        <button id="bounce-btn">小球跳动</button>
+        <button id="shake-btn">小球抖动</button>
+        <button id="upload-ground-btn">上传地板图片</button>
+        <input type="file" id="ground-file-input" accept="image/*" style="display:none;">
+        <span id="ground-controls" style="display:none; margin-left:10px;">
+            <label style="color:#ffd700; margin-right:5px;">平铺:</label>
+            <input type="checkbox" id="ground-tile" checked style="vertical-align:middle; margin-right:10px;">
+            <label style="color:#ffd700; margin-right:5px;">缩放:</label>
+            <input type="range" id="ground-scale" min="0.1" max="5" step="0.1" value="1" style="width:60px; vertical-align:middle;">
+            <label style="color:#ffd700; margin-left:10px; margin-right:5px;">X:</label>
+            <input type="range" id="ground-offset-x" min="-1" max="1" step="0.05" value="0" style="width:60px; vertical-align:middle;">
+            <label style="color:#ffd700; margin-left:10px; margin-right:5px;">Y:</label>
+            <input type="range" id="ground-offset-y" min="-1" max="1" step="0.05" value="0" style="width:60px; vertical-align:middle;">
+            <label style="color:#ffd700; margin-left:10px; margin-right:5px;">旋转:</label>
+            <input type="range" id="ground-rotation" min="0" max="360" step="1" value="0" style="width:60px; vertical-align:middle;">
+        </span>
+        <input type="text" id="text-input" placeholder="输入文字..." style="padding:8px; border-radius:8px; border:none; width:120px; margin-left:10px;">
+        <button id="add-text-btn">添加文字</button>
+        <button id="clear-text-btn">清除文字</button>
+        <button id="import-model-btn">导入模型</button>
+        <input type="file" id="model-file-input" accept=".gltf,.glb,.obj" style="display:none;">
+        <button id="clear-model-btn">清除模型</button>
+        <span id="model-controls" style="display:none; margin-left:10px;">
+            <label style="color:#ffd700; margin-right:5px;">缩放:</label>
+            <input type="range" id="model-scale" min="0.1" max="5" step="0.1" value="1" style="width:50px; vertical-align:middle;">
+            <label style="color:#ffd700; margin-left:8px; margin-right:5px;">X:</label>
+            <input type="range" id="model-pos-x" min="-5" max="5" step="0.1" value="0" style="width:50px; vertical-align:middle;">
+            <label style="color:#ffd700; margin-left:8px; margin-right:5px;">Y:</label>
+            <input type="range" id="model-pos-y" min="0" max="5" step="0.1" value="0" style="width:50px; vertical-align:middle;">
+            <label style="color:#ffd700; margin-left:8px; margin-right:5px;">Z:</label>
+            <input type="range" id="model-pos-z" min="-5" max="5" step="0.1" value="0" style="width:50px; vertical-align:middle;">
+            <label style="color:#ffd700; margin-left:8px; margin-right:5px;">旋转:</label>
+            <input type="range" id="model-rotation" min="0" max="360" step="1" value="0" style="width:50px; vertical-align:middle;">
+            <label style="color:#ffd700; margin-left:8px; margin-right:5px;">颜色:</label>
+            <input type="color" id="model-color" value="#ffffff" style="width:40px; height:25px; vertical-align:middle; border:none; cursor:pointer;">
+            <button id="reset-model-color-btn" style="margin-left:5px;">重置颜色</button>
+            <button id="deselect-model-btn" style="margin-left:8px;">取消选中</button>
+        </span>
+        <span style="margin-left:15px; border-left:2px solid #ffd700; padding-left:15px;">
+            <label style="color:#ffd700; margin-right:5px;">视角:</label>
+            <label style="color:#ffd700; margin-right:3px;">缩放:</label>
+            <input type="range" id="camera-zoom" min="5" max="20" step="0.5" value="10" style="width:60px; vertical-align:middle;">
+            <label style="color:#ffd700; margin-left:8px; margin-right:3px;">旋转:</label>
+            <input type="range" id="camera-rotation" min="0" max="360" step="1" value="45" style="width:60px; vertical-align:middle;">
+            <label style="color:#ffd700; margin-left:8px; margin-right:3px;">俯角:</label>
+            <input type="range" id="camera-angle" min="10" max="80" step="1" value="45" style="width:60px; vertical-align:middle;">
+            <button id="reset-camera-btn">重置视角</button>
+        </span>
+        <span style="margin-left:15px; border-left:2px solid #ffd700; padding-left:15px;">
+            <button id="load-default-scene-btn">加载默认场景</button>
+            <button id="load-scene-btn">加载场景文件</button>
+            <input type="file" id="scene-file-input" accept=".json" style="display:none;">
+            <button id="save-scene-btn">保存场景</button>
+            <button id="add-obstacle-btn">添加障碍物</button>
+            <button id="clear-obstacles-btn">清除障碍物</button>
+        </span>
+    </div>
+    <div id="canvas-container"></div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+        import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+
+        // 音效系统
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioContext();
+
+        // 播放鼓点声
+        function playDrumSound() {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + 0.1);
+            gain.gain.setValueAtTime(0.5, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
+            osc.start(audioCtx.currentTime);
+            osc.stop(audioCtx.currentTime + 0.1);
+        }
+
+        // 播放欢呼声（多个音调叠加）
+        function playCheerSound() {
+            const frequencies = [523, 659, 784, 1047];
+            frequencies.forEach((freq, i) => {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                osc.start(audioCtx.currentTime + i * 0.05);
+                osc.stop(audioCtx.currentTime + 0.5);
+            });
+        }
+
+        // 播放鞭炮声
+        function playFirecrackerSound() {
+            const bufferSize = audioCtx.sampleRate * 0.1;
+            const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
+            }
+            const noise = audioCtx.createBufferSource();
+            noise.buffer = buffer;
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            noise.connect(gain);
+            gain.connect(audioCtx.destination);
+            noise.start();
+        }
+
+        // 场景 (新年红色主题)
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0xaa0000);
+
+        // 正交相机 (2.5D 俯视角)
+        const frustumSize = 10;
+        const aspect = window.innerWidth / window.innerHeight;
+        const camera = new THREE.OrthographicCamera(
+            -frustumSize * aspect / 2,  // left
+            frustumSize * aspect / 2,   // right
+            frustumSize / 2,            // top
+            -frustumSize / 2,           // bottom
+            0.1,
+            1000
+        );
+
+        // 2.5D 俯视角设置 (等距视角)
+        camera.position.set(10, 10, 10);
+        camera.lookAt(0, 0, 0);
+
+        // 渲染器
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+        // 窗口大小变化时更新
+        window.addEventListener('resize', () => {
+            const newAspect = window.innerWidth / window.innerHeight;
+            camera.left = -frustumSize * newAspect / 2;
+            camera.right = frustumSize * newAspect / 2;
+            camera.top = frustumSize / 2;
+            camera.bottom = -frustumSize / 2;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // 视角控制系统
+        const cameraZoomInput = document.getElementById('camera-zoom');
+        const cameraRotationInput = document.getElementById('camera-rotation');
+        const cameraAngleInput = document.getElementById('camera-angle');
+        const resetCameraBtn = document.getElementById('reset-camera-btn');
+
+        let cameraDistance = 10;
+        let cameraRotation = 45; // 度
+        let cameraAngle = 45; // 俯角（度）
+
+        function updateCamera() {
+            const rotationRad = cameraRotation * Math.PI / 180;
+            const angleRad = cameraAngle * Math.PI / 180;
+
+            // 计算相机位置
+            const horizontalDist = cameraDistance * Math.cos(angleRad);
+            const height = cameraDistance * Math.sin(angleRad);
+
+            camera.position.x = horizontalDist * Math.cos(rotationRad);
+            camera.position.z = horizontalDist * Math.sin(rotationRad);
+            camera.position.y = height;
+
+            camera.lookAt(0, 0, 0);
+
+            // 更新正交相机的缩放
+            const zoomFactor = cameraDistance / 10;
+            const newAspect = window.innerWidth / window.innerHeight;
+            camera.left = -frustumSize * newAspect / 2 * zoomFactor;
+            camera.right = frustumSize * newAspect / 2 * zoomFactor;
+            camera.top = frustumSize / 2 * zoomFactor;
+            camera.bottom = -frustumSize / 2 * zoomFactor;
+            camera.updateProjectionMatrix();
+        }
+
+        cameraZoomInput.addEventListener('input', () => {
+            cameraDistance = parseFloat(cameraZoomInput.value);
+            updateCamera();
+        });
+
+        cameraRotationInput.addEventListener('input', () => {
+            cameraRotation = parseFloat(cameraRotationInput.value);
+            updateCamera();
+        });
+
+        cameraAngleInput.addEventListener('input', () => {
+            cameraAngle = parseFloat(cameraAngleInput.value);
+            updateCamera();
+        });
+
+        resetCameraBtn.addEventListener('click', () => {
+            cameraDistance = 10;
+            cameraRotation = 45;
+            cameraAngle = 45;
+            cameraZoomInput.value = 10;
+            cameraRotationInput.value = 45;
+            cameraAngleInput.value = 45;
+            updateCamera();
+        });
+
+        // 初始化相机位置
+        updateCamera();
+
+        // 添加新年红色地板（占满屏幕）
+        const groundSize = 50;
+        const groundGeometry = new THREE.PlaneGeometry(groundSize, groundSize);
+        const groundMaterial = new THREE.MeshStandardMaterial({
+            color: 0xcc0000,
+            side: THREE.DoubleSide
+        });
+        const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = 0;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        // 创建角色组（包含圆形和阴影）
+        const character = new THREE.Group();
+
+        // 阴影（椭圆形半透明）
+        const shadowGeometry = new THREE.CircleGeometry(0.25, 32);
+        const shadowMaterial = new THREE.MeshBasicMaterial({
+            color: 0x000000,
+            transparent: true,
+            opacity: 0.2
+        });
+        const shadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
+        shadow.rotation.x = -Math.PI / 2;
+        shadow.position.y = 0.02;
+        character.add(shadow);
+
+        // 平面圆形
+        const circleGeometry = new THREE.CircleGeometry(0.3, 32);
+        const circleMaterial = new THREE.MeshBasicMaterial({
+            color: 0x4a90d9,
+            side: THREE.DoubleSide
+        });
+        const circle = new THREE.Mesh(circleGeometry, circleMaterial);
+
+        // 让圆形面向相机 (适配 2.5D 俯视角)
+        circle.rotation.x = -Math.atan(1 / Math.sqrt(2)); // 约 -35.26°
+        circle.rotation.order = 'YXZ';
+        circle.rotation.y = Math.PI / 4; // 45°
+        circle.position.y = 0.35;
+        character.add(circle);
+
+        // 创建名称标签
+        function createTextSprite(text) {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+
+            // 先测量文字宽度
+            const fontSize = 20;
+            const padding = 12;
+            context.font = `bold ${fontSize}px Arial, sans-serif`;
+            const textWidth = context.measureText(text).width;
+
+            // 根据文字宽度设置 canvas 尺寸
+            canvas.width = textWidth + padding * 2;
+            canvas.height = fontSize + padding;
+
+            // 重新设置字体（canvas 尺寸改变后需要重设）
+            context.font = `bold ${fontSize}px Arial, sans-serif`;
+
+            context.fillStyle = 'rgba(0, 0, 0, 0.6)';
+            context.roundRect(0, 0, canvas.width, canvas.height, 10);
+            context.fill();
+
+            context.fillStyle = 'white';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText(text, canvas.width / 2, canvas.height / 2);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const spriteMaterial = new THREE.SpriteMaterial({ map: texture });
+            const sprite = new THREE.Sprite(spriteMaterial);
+
+            // 根据文字宽度自适应 sprite 尺寸
+            const scale = 0.005;
+            sprite.scale.set(canvas.width * scale, canvas.height * scale, 1);
+            return sprite;
+        }
+
+        const nameLabel = createTextSprite('裴欣奕');
+        nameLabel.position.y = 0.55;
+        character.add(nameLabel);
+
+        scene.add(character);
+
+        // 创建额外的球
+        const extraBalls = [];
+        const defaultBallNames = [
+            '张三', '李四', '王五', '赵六', '钱七', '孙八', '周九', '吴十',
+            '郑一', '冯二', '陈三', '褚四', '卫五', '蒋六', '沈七', '韩八',
+            '杨九', '朱十', '秦一', '尤二', '许三', '何四', '吕五', '施六',
+            '孔七', '曹八', '严九', '华十', '金一', '魏二', '陶三', '姜四',
+            '戚五', '谢六', '邹七', '喻八', '柏九', '窦十', '章一', '苏二'
+        ];
+        const ballColors = [
+            0xff6b6b, 0x4ecdc4, 0xffe66d, 0x95e1d3, 0xf38181, 0xaa96da, 0xfcbad3, 0xa8d8ea,
+            0xff9f43, 0x00d2d3, 0x54a0ff, 0x5f27cd, 0xee5a24, 0x009432, 0x9980fa, 0xc44569,
+            0x63cdda, 0xf8c291, 0xe55039, 0x78e08f, 0xfa983a, 0xeb2f06, 0x1e3799, 0x0c2461,
+            0xff6348, 0x2ed573, 0x1e90ff, 0xff4757, 0x7bed9f, 0x70a1ff, 0xffa502, 0x2f3542,
+            0xeccc68, 0xa4b0be, 0x57606f, 0xdfe4ea, 0xced6e0, 0xff7f50, 0x3742fa, 0x5352ed
+        ];
+        let ballCounter = defaultBallNames.length;
+
+        function createExtraBall(name, color, x, z) {
+            const ballGroup = new THREE.Group();
+
+            // 阴影
+            const shadowGeo = new THREE.CircleGeometry(0.25, 32);
+            const shadowMat = new THREE.MeshBasicMaterial({
+                color: 0x000000,
+                transparent: true,
+                opacity: 0.2
+            });
+            const shadow = new THREE.Mesh(shadowGeo, shadowMat);
+            shadow.rotation.x = -Math.PI / 2;
+            shadow.position.y = 0.02;
+            ballGroup.add(shadow);
+
+            // 圆形
+            const circleGeo = new THREE.CircleGeometry(0.3, 32);
+            const circleMat = new THREE.MeshBasicMaterial({
+                color: color,
+                side: THREE.DoubleSide
+            });
+            const ballCircle = new THREE.Mesh(circleGeo, circleMat);
+            ballCircle.rotation.x = -Math.atan(1 / Math.sqrt(2));
+            ballCircle.rotation.order = 'YXZ';
+            ballCircle.rotation.y = Math.PI / 4;
+            ballCircle.position.y = 0.35;
+            ballGroup.add(ballCircle);
+
+            // 名称标签
+            const label = createTextSprite(name);
+            label.position.y = 0.55;
+            ballGroup.add(label);
+
+            ballGroup.position.x = x;
+            ballGroup.position.z = z;
+
+            scene.add(ballGroup);
+            extraBalls.push(ballGroup);
+            return ballGroup;
+        }
+
+        // 初始化默认的球
+        for (let i = 0; i < defaultBallNames.length; i++) {
+            const angle = (i / defaultBallNames.length) * Math.PI * 2;
+            const radius = 2 + Math.random() * 3;
+            const x = Math.cos(angle) * radius;
+            const z = Math.sin(angle) * radius;
+            createExtraBall(defaultBallNames[i], ballColors[i % ballColors.length], x, z);
+        }
+
+        // 创建鞭炮 🧨
+        const firecrackers = [];
+        const firecrackersCount = 10;
+
+        function createFirecracker(x, z) {
+            const group = new THREE.Group();
+
+            // 鞭炮身体（红色圆柱）
+            const bodyGeo = new THREE.CylinderGeometry(0.06, 0.06, 0.2, 16);
+            const bodyMat = new THREE.MeshBasicMaterial({ color: 0xff0000 });
+            const body = new THREE.Mesh(bodyGeo, bodyMat);
+            body.position.y = 0.1;
+            group.add(body);
+
+            // 鞭炮头部（黄色）
+            const topGeo = new THREE.CylinderGeometry(0.04, 0.06, 0.05, 16);
+            const topMat = new THREE.MeshBasicMaterial({ color: 0xffcc00 });
+            const top = new THREE.Mesh(topGeo, topMat);
+            top.position.y = 0.22;
+            group.add(top);
+
+            // 引线
+            const fuseGeo = new THREE.CylinderGeometry(0.01, 0.01, 0.08, 8);
+            const fuseMat = new THREE.MeshBasicMaterial({ color: 0x333333 });
+            const fuse = new THREE.Mesh(fuseGeo, fuseMat);
+            fuse.position.y = 0.28;
+            fuse.rotation.z = Math.PI / 6;
+            group.add(fuse);
+
+            group.position.set(x, 0, z);
+            scene.add(group);
+
+            return { group, collected: false };
+        }
+
+        // 随机生成鞭炮
+        for (let i = 0; i < firecrackersCount; i++) {
+            const x = (Math.random() - 0.5) * 6;
+            const z = (Math.random() - 0.5) * 6;
+            firecrackers.push(createFirecracker(x, z));
+        }
+
+        // 当前球大小
+        let currentBallScale = 1;
+
+        // 清除鞭炮按钮
+        const clearFcBtn = document.getElementById('clear-fc-btn');
+        clearFcBtn.addEventListener('click', () => {
+            for (const fc of firecrackers) {
+                scene.remove(fc.group);
+            }
+            firecrackers.length = 0;
+        });
+
+        // 重新放鞭炮按钮
+        const spawnFcBtn = document.getElementById('spawn-fc-btn');
+        spawnFcBtn.addEventListener('click', () => {
+            // 先清除现有鞭炮
+            for (const fc of firecrackers) {
+                scene.remove(fc.group);
+            }
+            firecrackers.length = 0;
+
+            // 重新生成
+            for (let i = 0; i < firecrackersCount; i++) {
+                const x = (Math.random() - 0.5) * 6;
+                const z = (Math.random() - 0.5) * 6;
+                firecrackers.push(createFirecracker(x, z));
+            }
+        });
+
+        // 鞭炮掉落系统
+        const fcRateInput = document.getElementById('fc-rate-input');
+        const fcRainBtn = document.getElementById('fc-rain-btn');
+        let fcRainInterval = null;
+        let isFcRainActive = false;
+        const fallingFirecrackers = [];
+
+        function createFallingFirecracker() {
+            // 45度视角下，屏幕坐标转换到地面坐标
+            // 屏幕水平方向对应 (x - z) 方向，垂直方向对应 (x + z) 方向
+            const aspect = window.innerWidth / window.innerHeight;
+            const screenX = (Math.random() - 0.5) * 2; // -1 到 1
+            const screenY = (Math.random() - 0.5) * 2; // -1 到 1
+
+            // 计算屏幕范围对应的世界坐标范围
+            const halfWidth = frustumSize * aspect / 2;
+            const halfHeight = frustumSize / 2;
+
+            // 45度视角转换：屏幕坐标 -> 地面坐标
+            // 屏幕X对应 (x-z)/sqrt(2)，屏幕Y对应 (x+z)/sqrt(2) * cos(45°)
+            const worldScreenX = screenX * halfWidth;
+            const worldScreenZ = screenY * halfHeight * 2.2; // 补偿垂直方向的投影
+
+            // 转换到实际的 x, z 坐标
+            const x = (worldScreenX + worldScreenZ) * 0.707;
+            const z = (-worldScreenX + worldScreenZ) * 0.707;
+
+            const fc = createFirecracker(x, z);
+            fc.group.position.y = 5; // 从天上开始
+            fc.falling = true;
+            fc.vy = 0;
+            fallingFirecrackers.push(fc);
+            firecrackers.push(fc); // 添加到主数组以便拾取
+            return fc;
+        }
+
+        fcRainBtn.addEventListener('click', () => {
+            if (isFcRainActive) {
+                // 停止掉落
+                clearInterval(fcRainInterval);
+                fcRainInterval = null;
+                isFcRainActive = false;
+                fcRainBtn.textContent = '开始掉落';
+            } else {
+                // 开始掉落
+                const rate = parseInt(fcRateInput.value) || 0;
+                if (rate > 0) {
+                    isFcRainActive = true;
+                    fcRainBtn.textContent = '停止掉落';
+                    const interval = 1000 / rate;
+                    fcRainInterval = setInterval(() => {
+                        createFallingFirecracker();
+                    }, interval);
+                }
+            }
+        });
+
+        // 抽奖系统
+        const lotteryBtn = document.getElementById('lottery-btn');
+        const lotteryResetBtn = document.getElementById('lottery-reset-btn');
+        let isLotteryRunning = false;
+        let selectedWinners = [];
+        let highlightRings = [];
+        let originalPositions = [];
+
+        // 保存所有球的原始位置和子元素缩放
+        function saveOriginalPositions() {
+            originalPositions = [];
+
+            function saveBallState(ball) {
+                const childScales = [];
+                ball.traverse((child) => {
+                    if (child.scale) {
+                        childScales.push({
+                            obj: child,
+                            scale: child.scale.clone()
+                        });
+                    }
+                });
+                return { ball, pos: ball.position.clone(), childScales };
+            }
+
+            originalPositions.push(saveBallState(character));
+            for (const ball of extraBalls) {
+                originalPositions.push(saveBallState(ball));
+            }
+        }
+        saveOriginalPositions();
+
+        // 为球添加高亮边框
+        function addHighlightRing(ball) {
+            const ringGeo = new THREE.RingGeometry(0.35, 0.42, 32);
+            const ringMat = new THREE.MeshBasicMaterial({
+                color: 0xffff00,
+                side: THREE.DoubleSide,
+                transparent: true,
+                opacity: 0.8
+            });
+            const ring = new THREE.Mesh(ringGeo, ringMat);
+            ring.rotation.x = -Math.atan(1 / Math.sqrt(2));
+            ring.rotation.order = 'YXZ';
+            ring.rotation.y = Math.PI / 4;
+            ring.position.y = 0.35;
+            ball.add(ring);
+            return ring;
+        }
+
+        // 移除所有高亮边框
+        function removeAllHighlights() {
+            for (const ring of highlightRings) {
+                ring.parent.remove(ring);
+            }
+            highlightRings = [];
+        }
+
+        // 抽奖动画
+        async function runLottery(count) {
+            if (isLotteryRunning) return;
+            isLotteryRunning = true;
+
+            // 清除之前的高亮
+            removeAllHighlights();
+
+            const allBalls = [character, ...extraBalls];
+            selectedWinners = [];
+
+            // 确保抽取数量不超过球的数量
+            const actualCount = Math.min(count, allBalls.length);
+
+            for (let round = 0; round < actualCount; round++) {
+                // 获取未选中的球
+                const availableBalls = allBalls.filter(b => !selectedWinners.includes(b));
+                if (availableBalls.length === 0) break;
+
+                // 随机闪烁效果（从快到慢）
+                let currentHighlight = null;
+                const totalFlashes = 20;
+
+                for (let i = 0; i < totalFlashes; i++) {
+                    // 移除上一个高亮
+                    if (currentHighlight && currentHighlight.parent) {
+                        currentHighlight.parent.remove(currentHighlight);
+                    }
+
+                    // 随机选择一个球高亮
+                    const randomIndex = Math.floor(Math.random() * availableBalls.length);
+                    const randomBall = availableBalls[randomIndex];
+                    currentHighlight = addHighlightRing(randomBall);
+
+                    // 速度从快到慢
+                    const delay = 30 + Math.pow(i / totalFlashes, 2) * 300;
+                    playDrumSound(); // 播放鼓点声
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                }
+
+                // 移除最后一个临时高亮
+                if (currentHighlight && currentHighlight.parent) {
+                    currentHighlight.parent.remove(currentHighlight);
+                }
+
+                // 最终随机选中一个
+                const winnerIndex = Math.floor(Math.random() * availableBalls.length);
+                const winner = availableBalls[winnerIndex];
+                selectedWinners.push(winner);
+
+                // 添加永久绿色高亮
+                const winnerRing = addHighlightRing(winner);
+                winnerRing.material.color.setHex(0x00ff00);
+                highlightRings.push(winnerRing);
+
+                // 播放欢呼声
+                playCheerSound();
+
+                // 暂停一下再抽下一个
+                await new Promise(resolve => setTimeout(resolve, 800));
+            }
+
+            // 将中奖者移到中间并放大
+            const spacing = 2;
+            const startX = -((selectedWinners.length - 1) * spacing) / 2;
+
+            for (let i = 0; i < selectedWinners.length; i++) {
+                const winner = selectedWinners[i];
+                // 移动到中间位置
+                winner.position.set(startX + i * spacing, 0, 0);
+
+                // 放大所有子元素
+                winner.traverse((child) => {
+                    if (child.scale) {
+                        child.scale.multiplyScalar(2);
+                    }
+                });
+            }
+
+            // 庆祝效果：放彩带和烟花
+            createConfetti(150);
+            for (let i = 0; i < 3; i++) {
+                setTimeout(() => {
+                    fireworks.push(createFirework());
+                }, i * 300);
+            }
+
+            isLotteryRunning = false;
+        }
+
+        lotteryBtn.addEventListener('click', () => {
+            if (isLotteryRunning) return;
+
+            const count = prompt('请输入抽奖数量：', '1');
+            if (count && !isNaN(count) && parseInt(count) > 0) {
+                runLottery(parseInt(count));
+            }
+        });
+
+        lotteryResetBtn.addEventListener('click', () => {
+            if (isLotteryRunning) return;
+
+            // 移除高亮
+            removeAllHighlights();
+
+            // 恢复原始位置和大小
+            for (const item of originalPositions) {
+                item.ball.position.copy(item.pos);
+                // 恢复所有子元素的原始缩放
+                for (const cs of item.childScales) {
+                    cs.obj.scale.copy(cs.scale);
+                }
+            }
+
+            selectedWinners = [];
+        });
+
+        // 新增球球按钮
+        const addBallBtn = document.getElementById('add-ball-btn');
+        const removeBallBtn = document.getElementById('remove-ball-btn');
+
+        addBallBtn.addEventListener('click', () => {
+            ballCounter++;
+            const name = prompt('请输入球球名称：', `新球${ballCounter}`);
+            if (name === null) return; // 取消
+
+            // 随机颜色
+            const color = ballColors[Math.floor(Math.random() * ballColors.length)];
+            // 随机位置
+            const angle = Math.random() * Math.PI * 2;
+            const radius = 1.5 + Math.random() * 1.5;
+            const x = Math.cos(angle) * radius;
+            const z = Math.sin(angle) * radius;
+
+            createExtraBall(name || `新球${ballCounter}`, color, x, z);
+            saveOriginalPositions(); // 更新原始位置
+        });
+
+        removeBallBtn.addEventListener('click', () => {
+            if (extraBalls.length === 0) {
+                alert('没有可删除的球球了！');
+                return;
+            }
+
+            // 删除最后一个球
+            const ball = extraBalls.pop();
+            scene.remove(ball);
+            saveOriginalPositions(); // 更新原始位置
+        });
+
+        // 小球跳动和抖动系统
+        const bounceBtn = document.getElementById('bounce-btn');
+        const shakeBtn = document.getElementById('shake-btn');
+
+        // 当前操作小球的跳动状态
+        let characterBouncing = false;
+        let characterBounceStartTime = 0;
+
+        // 当前操作小球的抖动状态
+        let characterShaking = false;
+        let characterShakeStartTime = 0;
+        let characterShakeBaseX = 0;
+        let characterShakeBaseZ = 0;
+
+        // 点击一次，当前小球跳动一下
+        bounceBtn.addEventListener('click', () => {
+            if (!characterBouncing) {
+                characterBouncing = true;
+                characterBounceStartTime = Date.now();
+            }
+        });
+
+        // 点击一次，当前小球抖动一下
+        shakeBtn.addEventListener('click', () => {
+            if (!characterShaking) {
+                characterShaking = true;
+                characterShakeStartTime = Date.now();
+                characterShakeBaseX = character.position.x;
+                characterShakeBaseZ = character.position.z;
+            }
+        });
+
+        // 图片上传功能
+        const fileInput = document.getElementById('file-input');
+        const uploadBtn = document.getElementById('upload-btn');
+        const resetBtn = document.getElementById('reset-btn');
+        const textureLoader = new THREE.TextureLoader();
+
+        uploadBtn.addEventListener('click', () => {
+            fileInput.click();
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const texture = textureLoader.load(event.target.result);
+                    texture.colorSpace = THREE.SRGBColorSpace;
+                    circle.material.map = texture;
+                    circle.material.color.set(0xffffff);
+                    circle.material.needsUpdate = true;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // 重置按钮
+        resetBtn.addEventListener('click', () => {
+            character.position.set(0, 0, 0);
+        });
+
+        // 地板图片上传功能
+        const groundFileInput = document.getElementById('ground-file-input');
+        const uploadGroundBtn = document.getElementById('upload-ground-btn');
+        const groundControls = document.getElementById('ground-controls');
+        const groundTileInput = document.getElementById('ground-tile');
+        const groundScaleInput = document.getElementById('ground-scale');
+        const groundOffsetXInput = document.getElementById('ground-offset-x');
+        const groundOffsetYInput = document.getElementById('ground-offset-y');
+        const groundRotationInput = document.getElementById('ground-rotation');
+        let groundTexture = null;
+
+        uploadGroundBtn.addEventListener('click', () => {
+            groundFileInput.click();
+        });
+
+        // 更新地板贴图变换
+        function updateGroundTexture() {
+            if (!groundTexture) return;
+
+            const isTiled = groundTileInput.checked;
+            const scale = parseFloat(groundScaleInput.value);
+            const offsetX = parseFloat(groundOffsetXInput.value);
+            const offsetY = parseFloat(groundOffsetYInput.value);
+            const rotation = parseFloat(groundRotationInput.value) * Math.PI / 180;
+
+            // 设置平铺或不平铺
+            if (isTiled) {
+                groundTexture.wrapS = THREE.RepeatWrapping;
+                groundTexture.wrapT = THREE.RepeatWrapping;
+            } else {
+                groundTexture.wrapS = THREE.ClampToEdgeWrapping;
+                groundTexture.wrapT = THREE.ClampToEdgeWrapping;
+            }
+
+            groundTexture.repeat.set(scale, scale);
+            groundTexture.offset.set(offsetX, offsetY);
+            groundTexture.rotation = rotation;
+            groundTexture.center.set(0.5, 0.5); // 围绕中心旋转
+            groundTexture.needsUpdate = true;
+            ground.material.needsUpdate = true;
+        }
+
+        groundFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    groundTexture = textureLoader.load(event.target.result);
+                    groundTexture.colorSpace = THREE.SRGBColorSpace;
+                    groundTexture.wrapS = THREE.RepeatWrapping;
+                    groundTexture.wrapT = THREE.RepeatWrapping;
+                    ground.material.map = groundTexture;
+                    ground.material.color.set(0xffffff);
+                    ground.material.needsUpdate = true;
+
+                    // 显示调整控制面板
+                    groundControls.style.display = 'inline';
+
+                    // 重置控制值
+                    groundScaleInput.value = 1;
+                    groundOffsetXInput.value = 0;
+                    groundOffsetYInput.value = 0;
+                    groundRotationInput.value = 0;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // 监听控制选项变化
+        groundTileInput.addEventListener('change', updateGroundTexture);
+        groundScaleInput.addEventListener('input', updateGroundTexture);
+        groundOffsetXInput.addEventListener('input', updateGroundTexture);
+        groundOffsetYInput.addEventListener('input', updateGroundTexture);
+        groundRotationInput.addEventListener('input', updateGroundTexture);
+
+        // 3D文字实体系统
+        const textInput = document.getElementById('text-input');
+        const addTextBtn = document.getElementById('add-text-btn');
+        const clearTextBtn = document.getElementById('clear-text-btn');
+        const textEntities = [];
+
+        // 创建3D文字实体（使用立体方块组成）
+        function create3DText(text, x = 0, z = 0) {
+            const textGroup = new THREE.Group();
+            const letterSpacing = 0.5;
+            const startX = -(text.length - 1) * letterSpacing / 2;
+
+            for (let i = 0; i < text.length; i++) {
+                const char = text[i];
+                if (char === ' ') continue;
+
+                // 创建字母的立体形状
+                const letterGroup = createLetterMesh(char);
+                letterGroup.position.x = startX + i * letterSpacing;
+                textGroup.add(letterGroup);
+            }
+
+            textGroup.position.set(x, 0.01, z);
+
+            // 调整旋转以适应2.5D视角
+            textGroup.rotation.x = -Math.PI / 2;
+            textGroup.rotation.z = Math.PI / 4;
+
+            scene.add(textGroup);
+            textEntities.push(textGroup);
+            return textGroup;
+        }
+
+        // 创建单个字母的3D网格
+        function createLetterMesh(char) {
+            const group = new THREE.Group();
+            const color = 0xffd700; // 金色
+            const height = 0.4;
+            const depth = 0.08;
+
+            // 使用简单的方块组合来表示字母
+            const patterns = getLetterPattern(char.toUpperCase());
+            const blockSize = 0.08;
+
+            for (const [bx, by] of patterns) {
+                const geometry = new THREE.BoxGeometry(blockSize, depth, blockSize);
+                const material = new THREE.MeshStandardMaterial({
+                    color: color,
+                    metalness: 0.3,
+                    roughness: 0.4
+                });
+                const block = new THREE.Mesh(geometry, material);
+                block.position.set(bx * blockSize, depth / 2, -by * blockSize);
+                group.add(block);
+            }
+
+            return group;
+        }
+
+        // 获取字母的像素图案
+        function getLetterPattern(char) {
+            const patterns = {
+                'A': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,2],[1,4],[2,0],[2,1],[2,2],[2,3],[2,4]],
+                'B': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,2],[1,4],[2,1],[2,3]],
+                'C': [[0,1],[0,2],[0,3],[1,0],[1,4],[2,0],[2,4]],
+                'D': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,4],[2,1],[2,2],[2,3]],
+                'E': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,2],[1,4],[2,0],[2,4]],
+                'F': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,2],[1,4],[2,4]],
+                'G': [[0,1],[0,2],[0,3],[1,0],[1,2],[1,4],[2,0],[2,1],[2,2],[2,4]],
+                'H': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,2],[2,0],[2,1],[2,2],[2,3],[2,4]],
+                'I': [[0,0],[0,4],[1,0],[1,1],[1,2],[1,3],[1,4],[2,0],[2,4]],
+                'J': [[0,0],[0,1],[1,0],[2,0],[2,1],[2,2],[2,3],[2,4]],
+                'K': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,2],[2,0],[2,1],[2,3],[2,4]],
+                'L': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0]],
+                'M': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,3],[2,2],[3,3],[4,0],[4,1],[4,2],[4,3],[4,4]],
+                'N': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,3],[2,2],[3,0],[3,1],[3,2],[3,3],[3,4]],
+                'O': [[0,1],[0,2],[0,3],[1,0],[1,4],[2,1],[2,2],[2,3]],
+                'P': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,2],[1,4],[2,3],[2,4]],
+                'Q': [[0,1],[0,2],[0,3],[1,0],[1,4],[2,1],[2,2],[2,3],[3,0]],
+                'R': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,2],[1,4],[2,0],[2,1],[2,3],[2,4]],
+                'S': [[0,0],[0,3],[1,0],[1,2],[1,4],[2,1],[2,4]],
+                'T': [[0,4],[1,0],[1,1],[1,2],[1,3],[1,4],[2,4]],
+                'U': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[2,0],[2,1],[2,2],[2,3],[2,4]],
+                'V': [[0,1],[0,2],[0,3],[0,4],[1,0],[2,1],[2,2],[2,3],[2,4]],
+                'W': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,1],[2,2],[3,1],[4,0],[4,1],[4,2],[4,3],[4,4]],
+                'X': [[0,0],[0,1],[0,3],[0,4],[1,2],[2,0],[2,1],[2,3],[2,4]],
+                'Y': [[0,3],[0,4],[1,0],[1,1],[1,2],[2,3],[2,4]],
+                'Z': [[0,0],[0,4],[1,1],[1,4],[2,2],[2,4],[3,3],[3,4],[4,0],[4,4]],
+                '0': [[0,1],[0,2],[0,3],[1,0],[1,4],[2,1],[2,2],[2,3]],
+                '1': [[0,0],[1,0],[1,1],[1,2],[1,3],[1,4]],
+                '2': [[0,0],[0,2],[0,4],[1,0],[1,2],[1,4],[2,1],[2,2],[2,4]],
+                '3': [[0,0],[0,2],[0,4],[1,0],[1,2],[1,4],[2,0],[2,1],[2,2],[2,3],[2,4]],
+                '4': [[0,2],[0,3],[0,4],[1,2],[2,0],[2,1],[2,2],[2,3],[2,4]],
+                '5': [[0,0],[0,2],[0,4],[1,0],[1,2],[1,4],[2,0],[2,2],[2,3],[2,4]],
+                '6': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,2],[1,4],[2,0],[2,1],[2,2]],
+                '7': [[0,0],[1,1],[1,2],[2,3],[2,4]],
+                '8': [[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,2],[1,4],[2,0],[2,1],[2,2],[2,3],[2,4]],
+                '9': [[0,2],[0,3],[0,4],[1,0],[1,2],[1,4],[2,0],[2,1],[2,2],[2,3],[2,4]],
+                '!': [[1,0],[1,2],[1,3],[1,4]],
+                '?': [[0,0],[1,2],[1,4],[2,3],[2,4]],
+                '.': [[1,0]],
+                ',': [[0,0],[1,1]],
+                '-': [[0,2],[1,2],[2,2]],
+                '+': [[1,1],[1,2],[1,3],[0,2],[2,2]],
+                '=': [[0,1],[1,1],[2,1],[0,3],[1,3],[2,3]]
+            };
+
+            return patterns[char] || [[0,0],[0,1],[0,2],[0,3],[0,4],[1,0],[1,4],[2,0],[2,1],[2,2],[2,3],[2,4]]; // 默认方块
+        }
+
+        addTextBtn.addEventListener('click', () => {
+            const text = textInput.value.trim();
+            if (text) {
+                create3DText(text, 0, 0);
+                textInput.value = '';
+            }
+        });
+
+        textInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const text = textInput.value.trim();
+                if (text) {
+                    create3DText(text, 0, 0);
+                    textInput.value = '';
+                }
+            }
+            e.stopPropagation();
+        });
+        textInput.addEventListener('keyup', (e) => e.stopPropagation());
+
+        clearTextBtn.addEventListener('click', () => {
+            for (const textEntity of textEntities) {
+                scene.remove(textEntity);
+            }
+            textEntities.length = 0;
+        });
+
+        // 3D模型导入系统
+        const importModelBtn = document.getElementById('import-model-btn');
+        const modelFileInput = document.getElementById('model-file-input');
+        const clearModelBtn = document.getElementById('clear-model-btn');
+        const modelControls = document.getElementById('model-controls');
+        const modelScaleInput = document.getElementById('model-scale');
+        const modelPosXInput = document.getElementById('model-pos-x');
+        const modelPosYInput = document.getElementById('model-pos-y');
+        const modelPosZInput = document.getElementById('model-pos-z');
+        const modelRotationInput = document.getElementById('model-rotation');
+        const modelColorInput = document.getElementById('model-color');
+        const resetModelColorBtn = document.getElementById('reset-model-color-btn');
+        const deselectModelBtn = document.getElementById('deselect-model-btn');
+
+        const importedModels = [];
+        const gltfLoader = new GLTFLoader();
+        const objLoader = new OBJLoader();
+
+        // 选中模型相关
+        let selectedModel = null;
+        let selectedModelBaseScale = 1;
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        importModelBtn.addEventListener('click', () => {
+            modelFileInput.click();
+        });
+
+        modelFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const fileName = file.name.toLowerCase();
+            const reader = new FileReader();
+
+            if (fileName.endsWith('.glb') || fileName.endsWith('.gltf')) {
+                // 加载 GLTF/GLB 模型
+                reader.onload = (event) => {
+                    const arrayBuffer = event.target.result;
+                    gltfLoader.parse(arrayBuffer, '', (gltf) => {
+                        const model = gltf.scene;
+                        setupModel(model);
+                    }, (error) => {
+                        console.error('加载GLTF模型失败:', error);
+                        alert('加载模型失败，请检查文件格式');
+                    });
+                };
+                reader.readAsArrayBuffer(file);
+            } else if (fileName.endsWith('.obj')) {
+                // 加载 OBJ 模型
+                reader.onload = (event) => {
+                    const text = event.target.result;
+                    const model = objLoader.parse(text);
+                    setupModel(model);
+                };
+                reader.readAsText(file);
+            } else {
+                alert('不支持的文件格式，请使用 .gltf, .glb 或 .obj 文件');
+            }
+
+            // 清空 input 以便重复选择同一文件
+            modelFileInput.value = '';
+        });
+
+        // 设置模型属性并添加到场景
+        function setupModel(model) {
+            // 计算模型边界框
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
+            const center = box.getCenter(new THREE.Vector3());
+
+            // 自动缩放模型到合适大小
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const scale = 2 / maxDim; // 目标大小约为2个单位
+            model.scale.setScalar(scale);
+
+            // 保存基础缩放值和碰撞半径
+            model.userData.baseScale = scale;
+            model.userData.baseY = -box.min.y * scale;
+            // 保存原始尺寸用于碰撞检测（缩放后的XZ平面半径）
+            model.userData.collisionRadius = Math.max(size.x, size.z) / 2 * scale;
+
+            // 将模型放到地面上
+            model.position.x = -center.x * scale;
+            model.position.y = -box.min.y * scale;
+            model.position.z = -center.z * scale;
+
+            // 添加到场景
+            scene.add(model);
+            importedModels.push(model);
+
+            // 自动选中新导入的模型
+            selectModel(model);
+
+            console.log('模型加载成功');
+        }
+
+        // 选中模型
+        function selectModel(model) {
+            // 取消之前的选中
+            if (selectedModel) {
+                removeHighlight(selectedModel);
+            }
+
+            selectedModel = model;
+            selectedModelBaseScale = model.userData.baseScale || 1;
+
+            // 添加高亮边框
+            addHighlightToModel(model);
+
+            // 显示控制面板并设置当前值
+            modelControls.style.display = 'inline';
+            modelScaleInput.value = model.scale.x / selectedModelBaseScale;
+            modelPosXInput.value = model.position.x;
+            modelPosYInput.value = model.position.y;
+            modelPosZInput.value = model.position.z;
+            modelRotationInput.value = (model.rotation.y * 180 / Math.PI) % 360;
+            modelColorInput.value = model.userData.currentColor || '#ffffff';
+        }
+
+        // 取消选中
+        function deselectModel() {
+            if (selectedModel) {
+                removeHighlight(selectedModel);
+                selectedModel = null;
+            }
+            modelControls.style.display = 'none';
+        }
+
+        // 为模型添加高亮效果
+        function addHighlightToModel(model) {
+            model.traverse((child) => {
+                if (child.isMesh) {
+                    child.userData.originalMaterial = child.material;
+                    if (Array.isArray(child.material)) {
+                        child.material = child.material.map(m => {
+                            const newMat = m.clone();
+                            newMat.emissive = new THREE.Color(0x444400);
+                            return newMat;
+                        });
+                    } else {
+                        const newMat = child.material.clone();
+                        newMat.emissive = new THREE.Color(0x444400);
+                        child.material = newMat;
+                    }
+                }
+            });
+        }
+
+        // 移除高亮效果
+        function removeHighlight(model) {
+            model.traverse((child) => {
+                if (child.isMesh && child.userData.originalMaterial) {
+                    child.material = child.userData.originalMaterial;
+                }
+            });
+        }
+
+        // 更新选中模型的属性
+        function updateSelectedModel() {
+            if (!selectedModel) return;
+
+            const scale = parseFloat(modelScaleInput.value) * selectedModelBaseScale;
+            const posX = parseFloat(modelPosXInput.value);
+            const posY = parseFloat(modelPosYInput.value);
+            const posZ = parseFloat(modelPosZInput.value);
+            const rotation = parseFloat(modelRotationInput.value) * Math.PI / 180;
+
+            selectedModel.scale.setScalar(scale);
+            selectedModel.position.x = posX;
+            selectedModel.position.y = posY;
+            selectedModel.position.z = posZ;
+            selectedModel.rotation.y = rotation;
+        }
+
+        // 监听控制选项变化
+        modelScaleInput.addEventListener('input', updateSelectedModel);
+        modelPosXInput.addEventListener('input', updateSelectedModel);
+        modelPosYInput.addEventListener('input', updateSelectedModel);
+        modelPosZInput.addEventListener('input', updateSelectedModel);
+        modelRotationInput.addEventListener('input', updateSelectedModel);
+
+        // 给模型上色
+        function applyColorToModel(model, colorHex) {
+            const color = new THREE.Color(colorHex);
+            model.userData.currentColor = colorHex;
+
+            model.traverse((child) => {
+                if (child.isMesh) {
+                    // 保存原始材质（如果还没保存）
+                    if (!child.userData.originalColorMaterial) {
+                        child.userData.originalColorMaterial = child.material.clone ? child.material.clone() : child.material;
+                    }
+
+                    // 应用新颜色
+                    if (Array.isArray(child.material)) {
+                        child.material = child.material.map(m => {
+                            const newMat = m.clone();
+                            newMat.color = color;
+                            return newMat;
+                        });
+                    } else {
+                        const newMat = child.material.clone();
+                        newMat.color = color;
+                        child.material = newMat;
+                    }
+                }
+            });
+        }
+
+        // 重置模型颜色
+        function resetModelColor(model) {
+            model.userData.currentColor = '#ffffff';
+
+            model.traverse((child) => {
+                if (child.isMesh && child.userData.originalColorMaterial) {
+                    child.material = child.userData.originalColorMaterial;
+                }
+            });
+        }
+
+        modelColorInput.addEventListener('input', () => {
+            if (selectedModel) {
+                applyColorToModel(selectedModel, modelColorInput.value);
+            }
+        });
+
+        resetModelColorBtn.addEventListener('click', () => {
+            if (selectedModel) {
+                resetModelColor(selectedModel);
+                modelColorInput.value = '#ffffff';
+            }
+        });
+
+        deselectModelBtn.addEventListener('click', deselectModel);
+
+        // 点击选中模型
+        renderer.domElement.addEventListener('click', (event) => {
+            // 计算鼠标位置
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+            // 射线检测
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(importedModels, true);
+
+            if (intersects.length > 0) {
+                // 找到被点击的模型的根对象
+                let clickedModel = intersects[0].object;
+                while (clickedModel.parent && !importedModels.includes(clickedModel)) {
+                    clickedModel = clickedModel.parent;
+                }
+                if (importedModels.includes(clickedModel)) {
+                    selectModel(clickedModel);
+                }
+            }
+        });
+
+        clearModelBtn.addEventListener('click', () => {
+            deselectModel();
+            for (const model of importedModels) {
+                scene.remove(model);
+            }
+            importedModels.length = 0;
+        });
+
+        // 障碍物系统
+        const obstacles = [];
+        const loadDefaultSceneBtn = document.getElementById('load-default-scene-btn');
+        const loadSceneBtn = document.getElementById('load-scene-btn');
+        const sceneFileInput = document.getElementById('scene-file-input');
+        const saveSceneBtn = document.getElementById('save-scene-btn');
+        const addObstacleBtn = document.getElementById('add-obstacle-btn');
+        const clearObstaclesBtn = document.getElementById('clear-obstacles-btn');
+
+        // 创建障碍物
+        function createObstacle(config) {
+            let geometry, mesh;
+            const material = new THREE.MeshStandardMaterial({
+                color: new THREE.Color(config.color || '#888888'),
+                metalness: 0.3,
+                roughness: 0.7
+            });
+
+            if (config.type === 'box') {
+                geometry = new THREE.BoxGeometry(
+                    config.width || 1,
+                    config.height || 1,
+                    config.depth || 1
+                );
+                mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set(
+                    config.x || 0,
+                    (config.height || 1) / 2 + (config.y || 0),
+                    config.z || 0
+                );
+                // 碰撞半径（取XZ平面上较大的一半）
+                mesh.userData.collisionRadius = Math.max(config.width || 1, config.depth || 1) / 2;
+            } else if (config.type === 'cylinder') {
+                geometry = new THREE.CylinderGeometry(
+                    config.radius || 0.5,
+                    config.radius || 0.5,
+                    config.height || 1,
+                    32
+                );
+                mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set(
+                    config.x || 0,
+                    (config.height || 1) / 2 + (config.y || 0),
+                    config.z || 0
+                );
+                mesh.userData.collisionRadius = config.radius || 0.5;
+            } else if (config.type === 'sphere') {
+                geometry = new THREE.SphereGeometry(config.radius || 0.5, 32, 32);
+                mesh = new THREE.Mesh(geometry, material);
+                mesh.position.set(
+                    config.x || 0,
+                    (config.radius || 0.5) + (config.y || 0),
+                    config.z || 0
+                );
+                mesh.userData.collisionRadius = config.radius || 0.5;
+            }
+
+            if (mesh) {
+                mesh.userData.obstacleType = config.type;
+                mesh.userData.obstacleConfig = config;
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                scene.add(mesh);
+                obstacles.push(mesh);
+            }
+
+            return mesh;
+        }
+
+        // 添加障碍物按钮
+        addObstacleBtn.addEventListener('click', () => {
+            const type = prompt('障碍物类型 (box/cylinder/sphere):', 'box');
+            if (!type) return;
+
+            const config = { type: type.toLowerCase() };
+
+            if (config.type === 'box') {
+                config.width = parseFloat(prompt('宽度:', '1')) || 1;
+                config.height = parseFloat(prompt('高度:', '1')) || 1;
+                config.depth = parseFloat(prompt('深度:', '1')) || 1;
+            } else if (config.type === 'cylinder' || config.type === 'sphere') {
+                config.radius = parseFloat(prompt('半径:', '0.5')) || 0.5;
+                config.height = config.type === 'cylinder' ? (parseFloat(prompt('高度:', '1')) || 1) : 0;
+            }
+
+            config.x = parseFloat(prompt('X位置:', '0')) || 0;
+            config.z = parseFloat(prompt('Z位置:', '0')) || 0;
+            config.color = prompt('颜色 (如 #ffd700):', '#ffd700') || '#ffd700';
+            config.name = prompt('名称:', '障碍物') || '障碍物';
+
+            createObstacle(config);
+        });
+
+        // 清除障碍物
+        clearObstaclesBtn.addEventListener('click', () => {
+            for (const obstacle of obstacles) {
+                scene.remove(obstacle);
+            }
+            obstacles.length = 0;
+        });
+
+        // 导出场景为 JSON
+        function exportScene() {
+            const sceneData = {
+                name: '导出的场景',
+                version: '1.0',
+                camera: {
+                    zoom: cameraDistance,
+                    rotation: cameraRotation,
+                    angle: cameraAngle
+                },
+                ground: {
+                    color: '#cc0000',
+                    tile: groundTileInput.checked,
+                    scale: parseFloat(groundScaleInput.value),
+                    offsetX: parseFloat(groundOffsetXInput.value),
+                    offsetY: parseFloat(groundOffsetYInput.value),
+                    rotation: parseFloat(groundRotationInput.value)
+                },
+                mainCharacter: {
+                    name: '裴欣奕',
+                    color: '#4a90d9',
+                    x: character.position.x,
+                    z: character.position.z
+                },
+                balls: extraBalls.map((ball, index) => {
+                    // 获取球的名称和颜色
+                    let name = '球' + index;
+                    let color = '#ffffff';
+                    ball.traverse((child) => {
+                        if (child.isSprite) {
+                            // 这是名称标签
+                        }
+                        if (child.isMesh && child.geometry.type === 'CircleGeometry') {
+                            color = '#' + child.material.color.getHexString();
+                        }
+                    });
+                    return {
+                        name: name,
+                        color: color,
+                        x: ball.position.x,
+                        z: ball.position.z
+                    };
+                }),
+                texts: textEntities.map(text => ({
+                    content: text.userData.textContent || 'Text',
+                    x: text.position.x,
+                    z: text.position.z
+                })),
+                obstacles: obstacles.map(obs => obs.userData.obstacleConfig),
+                models: []
+            };
+
+            return sceneData;
+        }
+
+        // 保存场景
+        saveSceneBtn.addEventListener('click', () => {
+            const sceneData = exportScene();
+            const jsonStr = JSON.stringify(sceneData, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'scene.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        });
+
+        // 加载默认场景
+        loadDefaultSceneBtn.addEventListener('click', () => {
+            autoLoadDefaultScene();
+        });
+
+        // 加载场景
+        loadSceneBtn.addEventListener('click', () => {
+            sceneFileInput.click();
+        });
+
+        sceneFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const sceneData = JSON.parse(event.target.result);
+                    loadScene(sceneData);
+                } catch (error) {
+                    alert('加载场景失败：' + error.message);
+                }
+            };
+            reader.readAsText(file);
+            sceneFileInput.value = '';
+        });
+
+        // 加载场景数据
+        function loadScene(sceneData, basePath = '') {
+            // 清除现有障碍物
+            for (const obstacle of obstacles) {
+                scene.remove(obstacle);
+            }
+            obstacles.length = 0;
+
+            // 清除现有额外球
+            for (const ball of extraBalls) {
+                scene.remove(ball);
+            }
+            extraBalls.length = 0;
+
+            // 清除文字
+            for (const text of textEntities) {
+                scene.remove(text);
+            }
+            textEntities.length = 0;
+
+            // 清除导入的模型
+            deselectModel();
+            for (const model of importedModels) {
+                scene.remove(model);
+            }
+            importedModels.length = 0;
+
+            // 加载相机设置
+            if (sceneData.camera) {
+                cameraDistance = sceneData.camera.zoom || 10;
+                cameraRotation = sceneData.camera.rotation || 45;
+                cameraAngle = sceneData.camera.angle || 45;
+                cameraZoomInput.value = cameraDistance;
+                cameraRotationInput.value = cameraRotation;
+                cameraAngleInput.value = cameraAngle;
+                updateCamera();
+            }
+
+            // 加载地板设置
+            if (sceneData.ground) {
+                // 加载地板图片
+                if (sceneData.ground.image) {
+                    const imagePath = basePath + sceneData.ground.image.replace('./', '');
+                    const texture = textureLoader.load(imagePath, () => {
+                        console.log('地板图片加载成功');
+                    }, undefined, (err) => {
+                        console.warn('地板图片加载失败:', imagePath);
+                    });
+                    texture.colorSpace = THREE.SRGBColorSpace;
+                    texture.wrapS = sceneData.ground.tile ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+                    texture.wrapT = sceneData.ground.tile ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+                    texture.repeat.set(sceneData.ground.scale || 1, sceneData.ground.scale || 1);
+                    texture.offset.set(sceneData.ground.offsetX || 0, sceneData.ground.offsetY || 0);
+                    texture.rotation = (sceneData.ground.rotation || 0) * Math.PI / 180;
+                    texture.center.set(0.5, 0.5);
+                    ground.material.map = texture;
+                    ground.material.color.set(0xffffff);
+                    ground.material.needsUpdate = true;
+                    groundTexture = texture;
+                    groundControls.style.display = 'inline';
+                    groundTileInput.checked = sceneData.ground.tile;
+                    groundScaleInput.value = sceneData.ground.scale || 1;
+                    groundOffsetXInput.value = sceneData.ground.offsetX || 0;
+                    groundOffsetYInput.value = sceneData.ground.offsetY || 0;
+                    groundRotationInput.value = sceneData.ground.rotation || 0;
+                } else if (sceneData.ground.color) {
+                    ground.material.map = null;
+                    ground.material.color.set(sceneData.ground.color);
+                    ground.material.needsUpdate = true;
+                }
+            }
+
+            // 加载主角位置
+            if (sceneData.mainCharacter) {
+                character.position.x = sceneData.mainCharacter.x || 0;
+                character.position.z = sceneData.mainCharacter.z || 0;
+            }
+
+            // 加载球
+            if (sceneData.balls) {
+                for (const ballData of sceneData.balls) {
+                    createExtraBall(
+                        ballData.name,
+                        new THREE.Color(ballData.color).getHex(),
+                        ballData.x,
+                        ballData.z
+                    );
+                }
+            }
+
+            // 加载障碍物
+            if (sceneData.obstacles) {
+                for (const obsConfig of sceneData.obstacles) {
+                    createObstacle(obsConfig);
+                }
+            }
+
+            // 加载文字
+            if (sceneData.texts) {
+                for (const textData of sceneData.texts) {
+                    const text = create3DText(textData.content, textData.x, textData.z);
+                    if (text) {
+                        text.userData.textContent = textData.content;
+                    }
+                }
+            }
+
+            // 加载模型
+            if (sceneData.models) {
+                for (const modelData of sceneData.models) {
+                    if (modelData.file) {
+                        const modelPath = basePath + modelData.file.replace('./', '');
+                        loadModelFromPath(modelPath, modelData);
+                    }
+                }
+            }
+
+            // 更新原始位置（用于抽奖重置）
+            saveOriginalPositions();
+
+            console.log('场景加载成功');
+        }
+
+        // 从路径加载模型
+        function loadModelFromPath(path, config) {
+            const extension = path.split('.').pop().toLowerCase();
+
+            if (extension === 'glb' || extension === 'gltf') {
+                gltfLoader.load(path, (gltf) => {
+                    const model = gltf.scene;
+                    setupLoadedModel(model, config);
+                }, undefined, (error) => {
+                    console.warn('模型加载失败:', path, error);
+                });
+            } else if (extension === 'obj') {
+                objLoader.load(path, (model) => {
+                    setupLoadedModel(model, config);
+                }, undefined, (error) => {
+                    console.warn('模型加载失败:', path, error);
+                });
+            }
+        }
+
+        // 设置加载的模型
+        function setupLoadedModel(model, config) {
+            // 计算模型边界框
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
+            const center = box.getCenter(new THREE.Vector3());
+
+            // 自动缩放模型到合适大小
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const baseScale = 2 / maxDim;
+            const finalScale = baseScale * (config.scale || 1);
+            model.scale.setScalar(finalScale);
+
+            // 保存基础缩放值和碰撞半径
+            model.userData.baseScale = baseScale;
+            model.userData.collisionRadius = Math.max(size.x, size.z) / 2 * finalScale;
+
+            // 设置位置
+            model.position.x = config.x || 0;
+            model.position.y = (config.y || 0) + (-box.min.y * finalScale);
+            model.position.z = config.z || 0;
+
+            // 设置旋转
+            model.rotation.y = (config.rotation || 0) * Math.PI / 180;
+
+            // 添加到场景
+            scene.add(model);
+            importedModels.push(model);
+
+            // 应用颜色
+            if (config.color) {
+                applyColorToModel(model, config.color);
+            }
+
+            console.log('模型加载成功:', config.file);
+        }
+
+        // 自动加载默认场景
+        async function autoLoadDefaultScene() {
+            try {
+                const response = await fetch('./scene.json');
+                if (response.ok) {
+                    const sceneData = await response.json();
+                    loadScene(sceneData, './');
+                    console.log('默认场景加载成功');
+                }
+            } catch (error) {
+                console.log('未找到默认场景文件，使用默认设置');
+            }
+        }
+
+        // 页面加载完成后自动加载场景
+        // autoLoadDefaultScene(); // 取消注释此行可自动加载 scene.json
+
+        // 漂浮消息系统
+        const floatingMessages = [];
+        const messageInput = document.getElementById('message-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        function createFloatingMessage(text) {
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+
+            const fontSize = 24;
+            const padding = 16;
+            context.font = `bold ${fontSize}px Arial, sans-serif`;
+            const textWidth = context.measureText(text).width;
+
+            canvas.width = textWidth + padding * 2;
+            canvas.height = fontSize + padding;
+
+            context.font = `bold ${fontSize}px Arial, sans-serif`;
+            context.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            context.roundRect(0, 0, canvas.width, canvas.height, 10);
+            context.fill();
+
+            context.fillStyle = '#333';
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
+            context.fillText(text, canvas.width / 2, canvas.height / 2);
+
+            const texture = new THREE.CanvasTexture(canvas);
+            const spriteMaterial = new THREE.SpriteMaterial({
+                map: texture,
+                transparent: true,
+                opacity: 1
+            });
+            const sprite = new THREE.Sprite(spriteMaterial);
+
+            const scale = 0.012;
+            sprite.scale.set(canvas.width * scale, canvas.height * scale, 1);
+
+            // 初始位置在角色上方
+            sprite.position.copy(character.position);
+            sprite.position.y = 1;
+
+            scene.add(sprite);
+
+            return {
+                sprite,
+                startTime: Date.now(),
+                startY: sprite.position.y
+            };
+        }
+
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (text) {
+                floatingMessages.push(createFloatingMessage(text));
+                messageInput.value = '';
+            }
+        }
+
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+            e.stopPropagation(); // 防止触发移动
+        });
+        messageInput.addEventListener('keyup', (e) => e.stopPropagation());
+
+        // 烟花系统
+        const fireworks = [];
+        const fireworkBtn = document.getElementById('firework-btn');
+
+        function createFirework() {
+            const colors = [0xff0000, 0x00ff00, 0x0000ff, 0xffff00, 0xff00ff, 0x00ffff, 0xff8800, 0xff0088];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            const particleCount = 80;
+
+            // 初始位置在角色上方
+            const startX = character.position.x;
+            const startY = 1.2;
+            const startZ = character.position.z;
+
+            const particles = [];
+
+            for (let i = 0; i < particleCount; i++) {
+                // 随机速度方向（球形爆炸）
+                const theta = Math.random() * Math.PI * 2;
+                const phi = Math.random() * Math.PI;
+                const speed = 0.03 + Math.random() * 0.05;
+
+                const geometry = new THREE.SphereGeometry(0.03, 8, 8);
+                const material = new THREE.MeshBasicMaterial({
+                    color: color,
+                    transparent: true,
+                    opacity: 1
+                });
+                const particle = new THREE.Mesh(geometry, material);
+
+                particle.position.set(startX, startY, startZ);
+                scene.add(particle);
+
+                particles.push({
+                    mesh: particle,
+                    vx: Math.sin(phi) * Math.cos(theta) * speed,
+                    vy: Math.cos(phi) * speed * 0.8 + 0.02,
+                    vz: Math.sin(phi) * Math.sin(theta) * speed
+                });
+            }
+
+            return {
+                particles,
+                startTime: Date.now(),
+                gravity: 0.001
+            };
+        }
+
+        fireworkBtn.addEventListener('click', () => {
+            fireworks.push(createFirework());
+        });
+
+        // 彩带系统
+        const confetti = [];
+
+        function createConfetti(count = 100) {
+            const colors = [0xff0000, 0xffd700, 0xff6b6b, 0xffeb3b, 0xff9800, 0xffc107];
+
+            for (let i = 0; i < count; i++) {
+                const geometry = new THREE.PlaneGeometry(0.08, 0.15);
+                const material = new THREE.MeshBasicMaterial({
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    side: THREE.DoubleSide,
+                    transparent: true,
+                    opacity: 1
+                });
+                const ribbon = new THREE.Mesh(geometry, material);
+
+                // 从屏幕上方随机位置开始
+                ribbon.position.set(
+                    (Math.random() - 0.5) * 10,
+                    5 + Math.random() * 3,
+                    (Math.random() - 0.5) * 10
+                );
+
+                // 随机旋转
+                ribbon.rotation.set(
+                    Math.random() * Math.PI,
+                    Math.random() * Math.PI,
+                    Math.random() * Math.PI
+                );
+
+                scene.add(ribbon);
+
+                confetti.push({
+                    mesh: ribbon,
+                    vx: (Math.random() - 0.5) * 0.02,
+                    vy: -0.02 - Math.random() * 0.02,
+                    vz: (Math.random() - 0.5) * 0.02,
+                    rotSpeed: (Math.random() - 0.5) * 0.1,
+                    startTime: Date.now()
+                });
+            }
+        }
+
+        // 添加光源
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+        directionalLight.position.set(5, 10, 5);
+        scene.add(directionalLight);
+
+        // 键盘控制
+        const keys = {};
+        let moveSpeed = 0.03;
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        // 动画循环
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // WASD 移动 (适配 2.5D 俯视角)
+            if (keys['w']) {
+                character.position.z -= moveSpeed;
+                character.position.x -= moveSpeed;
+            }
+            if (keys['s']) {
+                character.position.z += moveSpeed;
+                character.position.x += moveSpeed;
+            }
+            if (keys['a']) {
+                character.position.x -= moveSpeed;
+                character.position.z += moveSpeed;
+            }
+            if (keys['d']) {
+                character.position.x += moveSpeed;
+                character.position.z -= moveSpeed;
+            }
+
+            // 当前小球跳动动画（点一下跳一下）
+            if (characterBouncing) {
+                const elapsed = (Date.now() - characterBounceStartTime) / 1000;
+                const duration = 0.4; // 跳动持续时间（秒）
+
+                if (elapsed < duration) {
+                    // 使用正弦函数产生单次跳动效果
+                    const bounceHeight = Math.sin(elapsed / duration * Math.PI) * 0.5;
+                    character.position.y = bounceHeight;
+                } else {
+                    // 跳动结束，重置位置
+                    character.position.y = 0;
+                    characterBouncing = false;
+                }
+            }
+
+            // 当前小球抖动动画（点一下抖一下）
+            if (characterShaking) {
+                const elapsed = (Date.now() - characterShakeStartTime) / 1000;
+                const duration = 0.3; // 抖动持续时间（秒）
+
+                if (elapsed < duration) {
+                    // 快速随机抖动
+                    const shakeIntensity = 0.08;
+                    character.position.x = characterShakeBaseX + (Math.random() - 0.5) * shakeIntensity * 2;
+                    character.position.z = characterShakeBaseZ + (Math.random() - 0.5) * shakeIntensity * 2;
+                } else {
+                    // 抖动结束，重置位置
+                    character.position.x = characterShakeBaseX;
+                    character.position.z = characterShakeBaseZ;
+                    characterShaking = false;
+                }
+            }
+
+            // 鞭炮旋转动画
+            for (const fc of firecrackers) {
+                if (!fc.falling) {
+                    fc.group.rotation.y += 0.02;
+                    fc.group.position.y = 0.05 + Math.sin(Date.now() * 0.003) * 0.05;
+                }
+            }
+
+            // 更新掉落中的鞭炮
+            for (let i = fallingFirecrackers.length - 1; i >= 0; i--) {
+                const fc = fallingFirecrackers[i];
+                if (fc.falling) {
+                    fc.vy -= 0.002; // 重力
+                    fc.group.position.y += fc.vy;
+                    fc.group.rotation.y += 0.05;
+                    fc.group.rotation.x += 0.03;
+
+                    // 落到地面
+                    if (fc.group.position.y <= 0.05) {
+                        fc.group.position.y = 0.05;
+                        fc.group.rotation.set(0, 0, 0); // 重置旋转，让鞭炮竖直
+                        fc.falling = false;
+                        fallingFirecrackers.splice(i, 1);
+                    }
+                }
+            }
+
+            // 鞭炮拾取检测
+            for (let i = firecrackers.length - 1; i >= 0; i--) {
+                const fc = firecrackers[i];
+                if (fc.collected) continue;
+
+                const dx = character.position.x - fc.group.position.x;
+                const dz = character.position.z - fc.group.position.z;
+                const distance = Math.sqrt(dx * dx + dz * dz);
+
+                if (distance < 0.4) {
+                    // 拾取鞭炮
+                    fc.collected = true;
+                    scene.remove(fc.group);
+                    firecrackers.splice(i, 1);
+
+                    // 播放鞭炮声
+                    playFirecrackerSound();
+
+                    // 增加移动速度
+                    moveSpeed += 0.001;
+                }
+            }
+
+            // 碰撞检测
+            const ballRadius = 0.3; // 和球的 CircleGeometry 半径一致
+            for (const ball of extraBalls) {
+                const dx = character.position.x - ball.position.x;
+                const dz = character.position.z - ball.position.z;
+                const distance = Math.sqrt(dx * dx + dz * dz);
+                const minDist = ballRadius * 2;
+
+                if (distance < minDist && distance > 0) {
+                    // 计算推开方向
+                    const nx = dx / distance;
+                    const nz = dz / distance;
+                    const overlap = minDist - distance;
+
+                    // 推开其他球
+                    ball.position.x -= nx * overlap * 0.5;
+                    ball.position.z -= nz * overlap * 0.5;
+
+                    // 也稍微推回主角色
+                    character.position.x += nx * overlap * 0.5;
+                    character.position.z += nz * overlap * 0.5;
+                }
+            }
+
+            // 其他球之间的碰撞
+            for (let i = 0; i < extraBalls.length; i++) {
+                for (let j = i + 1; j < extraBalls.length; j++) {
+                    const ball1 = extraBalls[i];
+                    const ball2 = extraBalls[j];
+                    const dx = ball1.position.x - ball2.position.x;
+                    const dz = ball1.position.z - ball2.position.z;
+                    const distance = Math.sqrt(dx * dx + dz * dz);
+                    const minDist = ballRadius * 2;
+
+                    if (distance < minDist && distance > 0) {
+                        const nx = dx / distance;
+                        const nz = dz / distance;
+                        const overlap = minDist - distance;
+
+                        ball1.position.x += nx * overlap * 0.5;
+                        ball1.position.z += nz * overlap * 0.5;
+                        ball2.position.x -= nx * overlap * 0.5;
+                        ball2.position.z -= nz * overlap * 0.5;
+                    }
+                }
+            }
+
+            // 导入模型的碰撞检测
+            for (const model of importedModels) {
+                // 使用存储的碰撞半径，并考虑当前缩放
+                const baseCollisionRadius = model.userData.collisionRadius || 1;
+                const currentScale = model.scale.x / (model.userData.baseScale || 1);
+                const modelRadius = baseCollisionRadius * currentScale;
+
+                // 模型的实际位置
+                const modelX = model.position.x;
+                const modelZ = model.position.z;
+
+                // 检测角色与模型的碰撞
+                const dx = character.position.x - modelX;
+                const dz = character.position.z - modelZ;
+                const distance = Math.sqrt(dx * dx + dz * dz);
+                const minDist = ballRadius + modelRadius;
+
+                if (distance < minDist && distance > 0) {
+                    const nx = dx / distance;
+                    const nz = dz / distance;
+                    const overlap = minDist - distance;
+
+                    // 将角色推开
+                    character.position.x += nx * overlap;
+                    character.position.z += nz * overlap;
+                }
+
+                // 检测其他球与模型的碰撞
+                for (const ball of extraBalls) {
+                    const bdx = ball.position.x - modelX;
+                    const bdz = ball.position.z - modelZ;
+                    const bDistance = Math.sqrt(bdx * bdx + bdz * bdz);
+                    const bMinDist = ballRadius + modelRadius;
+
+                    if (bDistance < bMinDist && bDistance > 0) {
+                        const bnx = bdx / bDistance;
+                        const bnz = bdz / bDistance;
+                        const bOverlap = bMinDist - bDistance;
+
+                        // 将球推开
+                        ball.position.x += bnx * bOverlap;
+                        ball.position.z += bnz * bOverlap;
+                    }
+                }
+            }
+
+            // 障碍物的碰撞检测
+            for (const obstacle of obstacles) {
+                const obsRadius = obstacle.userData.collisionRadius || 0.5;
+                const obsX = obstacle.position.x;
+                const obsZ = obstacle.position.z;
+
+                // 检测角色与障碍物的碰撞
+                const dx = character.position.x - obsX;
+                const dz = character.position.z - obsZ;
+                const distance = Math.sqrt(dx * dx + dz * dz);
+                const minDist = ballRadius + obsRadius;
+
+                if (distance < minDist && distance > 0) {
+                    const nx = dx / distance;
+                    const nz = dz / distance;
+                    const overlap = minDist - distance;
+
+                    // 将角色推开
+                    character.position.x += nx * overlap;
+                    character.position.z += nz * overlap;
+                }
+
+                // 检测其他球与障碍物的碰撞
+                for (const ball of extraBalls) {
+                    const bdx = ball.position.x - obsX;
+                    const bdz = ball.position.z - obsZ;
+                    const bDistance = Math.sqrt(bdx * bdx + bdz * bdz);
+                    const bMinDist = ballRadius + obsRadius;
+
+                    if (bDistance < bMinDist && bDistance > 0) {
+                        const bnx = bdx / bDistance;
+                        const bnz = bdz / bDistance;
+                        const bOverlap = bMinDist - bDistance;
+
+                        // 将球推开
+                        ball.position.x += bnx * bOverlap;
+                        ball.position.z += bnz * bOverlap;
+                    }
+                }
+            }
+
+            // 限制在可视区域内（将角色位置投影到屏幕坐标检查）
+            const tempPos = character.position.clone();
+            tempPos.project(camera);
+
+            // 屏幕边界（-1 到 1）
+            const margin = 1;
+            if (Math.abs(tempPos.x) > margin || Math.abs(tempPos.y) > margin) {
+                // 超出边界，回退到上一帧位置
+                if (keys['w']) {
+                    character.position.z += moveSpeed;
+                    character.position.x += moveSpeed;
+                }
+                if (keys['s']) {
+                    character.position.z -= moveSpeed;
+                    character.position.x -= moveSpeed;
+                }
+                if (keys['a']) {
+                    character.position.x += moveSpeed;
+                    character.position.z -= moveSpeed;
+                }
+                if (keys['d']) {
+                    character.position.x -= moveSpeed;
+                    character.position.z += moveSpeed;
+                }
+            }
+
+            // 更新漂浮消息
+            for (let i = floatingMessages.length - 1; i >= 0; i--) {
+                const msg = floatingMessages[i];
+                const elapsed = (Date.now() - msg.startTime) / 1000; // 秒
+
+                // 向上漂浮
+                msg.sprite.position.y = msg.startY + elapsed * 0.3;
+
+                // 3 秒后开始淡出
+                if (elapsed > 3) {
+                    const fadeTime = elapsed - 3;
+                    msg.sprite.material.opacity = Math.max(0, 1 - fadeTime);
+
+                    // 完全消失后移除
+                    if (msg.sprite.material.opacity <= 0) {
+                        scene.remove(msg.sprite);
+                        floatingMessages.splice(i, 1);
+                    }
+                }
+            }
+
+            // 更新彩带
+            for (let i = confetti.length - 1; i >= 0; i--) {
+                const c = confetti[i];
+                c.mesh.position.x += c.vx;
+                c.mesh.position.y += c.vy;
+                c.mesh.position.z += c.vz;
+                c.mesh.rotation.x += c.rotSpeed;
+                c.mesh.rotation.z += c.rotSpeed * 0.5;
+
+                // 添加飘动效果
+                c.vx += (Math.random() - 0.5) * 0.002;
+
+                const elapsed = (Date.now() - c.startTime) / 1000;
+
+                // 落到地面或超过时间后移除
+                if (c.mesh.position.y < 0 || elapsed > 8) {
+                    scene.remove(c.mesh);
+                    confetti.splice(i, 1);
+                }
+            }
+
+            // 更新烟花
+            for (let i = fireworks.length - 1; i >= 0; i--) {
+                const fw = fireworks[i];
+                const elapsed = (Date.now() - fw.startTime) / 1000;
+
+                // 更新每个粒子
+                for (const p of fw.particles) {
+                    p.mesh.position.x += p.vx;
+                    p.mesh.position.y += p.vy;
+                    p.mesh.position.z += p.vz;
+
+                    // 重力效果
+                    p.vy -= fw.gravity;
+
+                    // 淡出效果
+                    if (elapsed > 1) {
+                        p.mesh.material.opacity = Math.max(0, 1 - (elapsed - 1) / 1.5);
+                    }
+                }
+
+                // 完全消失后移除
+                if (elapsed > 2.5) {
+                    for (const p of fw.particles) {
+                        scene.remove(p.mesh);
+                    }
+                    fireworks.splice(i, 1);
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+    </script>
+</body>
+</html>

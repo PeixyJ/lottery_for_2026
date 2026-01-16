@@ -1,0 +1,692 @@
+/* ========================================
+   年会控制台 - 喜庆主题样式
+   ======================================== */
+
+:root {
+  --color-primary: #d4380d;
+  --color-primary-dark: #a8071a;
+  --color-gold: #faad14;
+  --color-gold-dark: #d48806;
+  --color-success: #52c41a;
+  --color-danger: #ff4d4f;
+  --color-bg: #fff1f0;
+  --color-card: #ffffff;
+  --color-text: #262626;
+  --color-text-secondary: #8c8c8c;
+  --shadow-card: 0 2px 8px rgba(212, 56, 13, 0.08);
+  --shadow-button: 0 4px 12px rgba(0, 0, 0, 0.15);
+  --radius-card: 16px;
+  --radius-button: 12px;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ========================================
+   容器布局
+   ======================================== */
+
+.admin-container {
+  width: 100%;
+  max-width: 480px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 0 16px;
+  padding-top: env(safe-area-inset-top, 0);
+}
+
+.footer-spacer {
+  height: calc(24px + env(safe-area-inset-bottom, 0));
+}
+
+/* ========================================
+   头部样式
+   ======================================== */
+
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px 0;
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+  margin: 0 -16px 16px;
+  padding: 20px 16px;
+}
+
+.header-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.header-icon {
+  font-size: 1.5rem;
+  animation: bounce 2s infinite;
+}
+
+@keyframes bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.header h1 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: white;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  letter-spacing: 2px;
+}
+
+.btn-settings {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  border-radius: 10px;
+  color: white;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.btn-settings:active {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* ========================================
+   消息提示
+   ======================================== */
+
+.message {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 100px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  z-index: 1000;
+  animation: slideDown 0.3s ease;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+
+.message-icon {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.message.success {
+  background: #f6ffed;
+  color: #389e0d;
+  border: 1px solid #b7eb8f;
+}
+
+.message.success .message-icon {
+  background: #52c41a;
+  color: white;
+}
+
+.message.error {
+  background: #fff2f0;
+  color: #cf1322;
+  border: 1px solid #ffccc7;
+}
+
+.message.error .message-icon {
+  background: #ff4d4f;
+  color: white;
+}
+
+/* ========================================
+   卡片样式
+   ======================================== */
+
+.card {
+  background: var(--color-card);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 16px;
+  background: linear-gradient(90deg, #fff5f5 0%, #ffffff 100%);
+  border-bottom: 1px solid #ffecec;
+}
+
+.card-icon {
+  font-size: 1.25rem;
+}
+
+.card-header h2 {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.card-body {
+  padding: 16px;
+}
+
+.card-body-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.card-body-row {
+  display: flex;
+  gap: 12px;
+}
+
+.card-footer {
+  padding: 0 16px 16px;
+}
+
+/* ========================================
+   按钮基础样式
+   ======================================== */
+
+.btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 16px 12px;
+  border: none;
+  border-radius: var(--radius-button);
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(180deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0) 100%);
+  pointer-events: none;
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.btn-text {
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.btn-badge {
+  font-size: 0.7rem;
+  font-weight: 500;
+  opacity: 0.8;
+  padding: 2px 8px;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 100px;
+  margin-top: 2px;
+}
+
+.btn-avatar {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  font-size: 1.25rem;
+  margin-bottom: 4px;
+}
+
+/* ========================================
+   特效按钮 - 鞭炮雨
+   ======================================== */
+
+.btn-firecracker {
+  width: 100%;
+  flex-direction: row;
+  gap: 12px;
+  padding: 20px;
+  background: linear-gradient(135deg, #ff4d4f 0%, #cf1322 100%);
+  color: white;
+  box-shadow: 0 4px 16px rgba(207, 19, 34, 0.3);
+}
+
+.btn-firecracker .btn-icon {
+  font-size: 2rem;
+}
+
+.btn-firecracker .btn-text {
+  font-size: 1.1rem;
+}
+
+/* ========================================
+   财神按钮
+   ======================================== */
+
+.btn-god {
+  background: linear-gradient(135deg, #ffd666 0%, #faad14 100%);
+  color: #873800;
+  box-shadow: 0 3px 10px rgba(250, 173, 20, 0.3);
+  min-height: 90px;
+}
+
+/* ========================================
+   抽奖按钮
+   ======================================== */
+
+.btn-prize {
+  min-height: 100px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+}
+
+.btn-prize-1 {
+  background: linear-gradient(135deg, #fff566 0%, #ffd700 100%);
+  color: #614700;
+}
+
+.btn-prize-1 .btn-badge {
+  background: rgba(97, 71, 0, 0.15);
+}
+
+.btn-prize-2 {
+  background: linear-gradient(135deg, #d9d9d9 0%, #bfbfbf 100%);
+  color: #434343;
+}
+
+.btn-prize-2 .btn-badge {
+  background: rgba(0, 0, 0, 0.1);
+}
+
+.btn-prize-3 {
+  background: linear-gradient(135deg, #d4a96a 0%, #ad6800 100%);
+  color: white;
+}
+
+.btn-prize-3 .btn-badge {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* ========================================
+   重置按钮
+   ======================================== */
+
+.btn-outline {
+  width: 100%;
+  flex-direction: row;
+  gap: 8px;
+  padding: 14px;
+  background: white;
+  color: var(--color-text-secondary);
+  border: 2px dashed #d9d9d9;
+}
+
+.btn-outline .btn-icon {
+  font-size: 1.1rem;
+}
+
+.btn-outline .btn-text {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* ========================================
+   大决战按钮
+   ======================================== */
+
+.btn-battle-start {
+  flex: 1;
+  background: linear-gradient(135deg, #722ed1 0%, #531dab 100%);
+  color: white;
+  box-shadow: 0 3px 10px rgba(114, 46, 209, 0.3);
+  min-height: 80px;
+}
+
+.btn-battle-start .btn-badge {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.btn-battle-stop {
+  flex: 1;
+  background: linear-gradient(135deg, #8c8c8c 0%, #595959 100%);
+  color: white;
+  min-height: 80px;
+}
+
+/* ========================================
+   数据管理
+   ======================================== */
+
+.input-group {
+  display: flex;
+  gap: 12px;
+}
+
+.input {
+  flex: 1;
+  padding: 14px 16px;
+  border: 2px solid #f0f0f0;
+  border-radius: var(--radius-button);
+  font-size: 1rem;
+  font-family: inherit;
+  background: #fafafa;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background: white;
+}
+
+.input::placeholder {
+  color: #bfbfbf;
+}
+
+.btn-clear-scores {
+  padding: 14px 20px;
+  background: linear-gradient(135deg, #fa8c16 0%, #d46b08 100%);
+  color: white;
+  box-shadow: 0 3px 10px rgba(250, 140, 22, 0.3);
+  white-space: nowrap;
+}
+
+/* ========================================
+   弹窗样式
+   ======================================== */
+
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 20px;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.modal {
+  background: white;
+  border-radius: 20px;
+  width: 100%;
+  max-width: 360px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20px 20px 0;
+}
+
+.modal-header h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.modal-close {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f5f5;
+  border: none;
+  border-radius: 8px;
+  font-size: 1.25rem;
+  color: #8c8c8c;
+  cursor: pointer;
+}
+
+.modal-close:active {
+  background: #e8e8e8;
+}
+
+.form-group {
+  padding: 20px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.form-group input {
+  width: 100%;
+  padding: 14px 16px;
+  border: 2px solid #f0f0f0;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-family: inherit;
+  background: #fafafa;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.form-group input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  background: white;
+}
+
+.modal-buttons {
+  display: flex;
+  gap: 12px;
+  padding: 0 20px 20px;
+}
+
+.btn-cancel {
+  flex: 1;
+  padding: 14px;
+  background: #f5f5f5;
+  color: var(--color-text);
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn-cancel:active {
+  background: #e8e8e8;
+}
+
+.btn-save {
+  flex: 1;
+  padding: 14px;
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-primary-dark) 100%);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn-save:active {
+  opacity: 0.9;
+}
+
+/* ========================================
+   深色模式
+   ======================================== */
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #141414;
+    --color-card: #1f1f1f;
+    --color-text: #ffffff;
+    --color-text-secondary: #8c8c8c;
+    --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+
+  .card-header {
+    background: linear-gradient(90deg, #2a1f1f 0%, #1f1f1f 100%);
+    border-bottom-color: #303030;
+  }
+
+  .btn-outline {
+    background: #1f1f1f;
+    border-color: #434343;
+    color: #8c8c8c;
+  }
+
+  .input {
+    background: #262626;
+    border-color: #434343;
+    color: white;
+  }
+
+  .input:focus {
+    background: #1f1f1f;
+  }
+
+  .input::placeholder {
+    color: #595959;
+  }
+
+  .modal {
+    background: #1f1f1f;
+  }
+
+  .modal-close {
+    background: #303030;
+    color: #8c8c8c;
+  }
+
+  .modal-close:active {
+    background: #434343;
+  }
+
+  .form-group input {
+    background: #262626;
+    border-color: #434343;
+    color: white;
+  }
+
+  .form-group input:focus {
+    background: #1f1f1f;
+  }
+
+  .btn-cancel {
+    background: #303030;
+    color: white;
+  }
+
+  .btn-cancel:active {
+    background: #434343;
+  }
+
+  .message.success {
+    background: #162312;
+    color: #95de64;
+    border-color: #274916;
+  }
+
+  .message.error {
+    background: #2a1215;
+    color: #ff7875;
+    border-color: #58181c;
+  }
+}
+
+/* ========================================
+   安全区域适配
+   ======================================== */
+
+@supports (padding: env(safe-area-inset-bottom)) {
+  .footer-spacer {
+    height: calc(24px + env(safe-area-inset-bottom));
+  }
+}

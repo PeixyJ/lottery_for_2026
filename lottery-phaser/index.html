@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ball Game</title>
+    <link rel="stylesheet" href="/src/styles/main.css">
+</head>
+<body>
+    <div id="lotteryResult">
+        <div>Congratulations!</div>
+        <div class="winner-name" id="winnerName"></div>
+        <button class="close-btn" id="closeResult">OK</button>
+    </div>
+    <div id="leaderboard">
+        <h3>Leaderboard</h3>
+        <div id="rankList"></div>
+    </div>
+    <!-- Settings Button -->
+    <button id="settingsBtn" class="settings-btn">⚙️</button>
+    <!-- Settings Panel -->
+    <div id="settingsPanel" class="settings-panel">
+        <div class="settings-header">
+            <h3>Socket 设置</h3>
+            <button id="closeSettings" class="close-settings">×</button>
+        </div>
+        <div class="settings-content">
+            <div class="settings-item">
+                <label>连接状态</label>
+                <span id="socketStatus" class="status-disconnected">未连接</span>
+            </div>
+            <div class="settings-item">
+                <label>房间号</label>
+                <input type="text" id="roomId" value="1301" placeholder="输入房间号">
+            </div>
+            <div class="settings-item">
+                <label>服务器地址</label>
+                <input type="text" id="socketUrl" value="ws://lottery-server.eternalcloud.cn/display" placeholder="ws://host:port/path">
+            </div>
+            <div class="settings-actions">
+                <button id="connectBtn" class="connect-btn">连接</button>
+                <button id="disconnectBtn" class="disconnect-btn">断开</button>
+            </div>
+            <div class="settings-divider"></div>
+            <div class="settings-item">
+                <label>扫码加入链接</label>
+                <input type="text" id="qrCodeUrl" placeholder="输入手机端加入链接">
+            </div>
+            <div class="settings-item">
+                <button id="generateQrBtn" class="qr-generate-btn">生成二维码</button>
+            </div>
+            <div class="qr-code-container" id="qrCodeContainer">
+                <canvas id="qrCodeCanvas"></canvas>
+                <p class="qr-hint">扫码加入游戏</p>
+            </div>
+        </div>
+    </div>
+    <div id="game-container"></div>
+    <script type="module" src="/src/main.js"></script>
+</body>
+</html>

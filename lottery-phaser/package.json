@@ -1,0 +1,19 @@
+{
+  "name": "lottery-phaser",
+  "version": "1.0.0",
+  "description": "Ball Game with Lottery Feature",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "phaser": "^3.90.0",
+    "qrcode": "^1.5.4",
+    "vite": "^7.3.1"
+  }
+}
