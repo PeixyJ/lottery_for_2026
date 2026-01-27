@@ -1,4 +1,5 @@
-const BASE_URL = 'http://lottery-server.eternalcloud.cn';
+// const BASE_URL = 'http://lottery-server.eternalcloud.cn';
+const BASE_URL = 'http://localhost:8080';
 
 export const api = {
   // 鞭炮雨控制 - 固定参数

@@ -42,6 +42,7 @@ export default class MainScene extends Phaser.Scene {
         this.initialBoundaryRadius = 0; // 初始边界半径
         this.minBoundaryRadius = 150; // 最小边界半径
         this.timerText = null; // 计时器文本
+        this.lotteryMusic = null; // 抽奖背景音乐
     }
 
     preload() {
@@ -50,6 +51,8 @@ export default class MainScene extends Phaser.Scene {
         // 加载鞭炮和金币图片
         this.load.image('firecracker', '/images/b.png');
         this.load.image('gold', '/images/j.png');
+        // 加载抽奖背景音乐
+        this.load.audio('lotteryMusic', '/lotterydraw.wav');
     }
 
     create() {
@@ -91,6 +94,13 @@ export default class MainScene extends Phaser.Scene {
 
         // Initialize socket connection
         this.initSocket();
+
+        // 解锁音频（浏览器需要用户交互后才能播放音频）
+        this.input.once('pointerdown', () => {
+            if (this.sound.locked) {
+                this.sound.unlock();
+            }
+        });
     }
 
     // ========== Socket Methods ==========
@@ -381,6 +391,9 @@ export default class MainScene extends Phaser.Scene {
 
     // 应用远程控制的速度到小球
     applyRemoteVelocities() {
+        // 抽奖期间禁止移动
+        if (this.isLottery) return;
+
         this.ballVelocities.forEach((velocity, ballName) => {
             const ball = this.allBalls.get(ballName);
             if (ball && ball.body) {
@@ -501,6 +514,12 @@ export default class MainScene extends Phaser.Scene {
         const ball = this.add.container(x, y);
         ball.setDepth(10);
 
+        // 创建中奖金光效果（默认隐藏）
+        const wonGlow = this.add.graphics();
+        wonGlow.setAlpha(0);
+        ball.add(wonGlow);
+        ball.wonGlow = wonGlow;
+
         // 创建精灵
         const sprite = this.add.sprite(0, 0, textureName);
         ball.add(sprite);
@@ -540,9 +559,9 @@ export default class MainScene extends Phaser.Scene {
             this.updateBallSizeAndSpeed(ball);
         }
 
-        // 如果已中奖，显示高亮
+        // 如果已中奖，显示金光效果
         if (hasWon) {
-            this.updateBallHighlight(ball, true);
+            this.showWonGlow(ball);
         }
 
         // 启用物理
@@ -586,6 +605,9 @@ export default class MainScene extends Phaser.Scene {
 
     // 根据 Socket 消息移动小球
     moveBall(data) {
+        // 抽奖期间禁止移动
+        if (this.isLottery) return;
+
         const { ballIdentity, x, z } = data;
         const ball = this.allBalls.get(ballIdentity);
 
@@ -630,6 +652,9 @@ export default class MainScene extends Phaser.Scene {
 
     // 根据 Socket 消息让小球跳跃
     jumpBall(ballIdentity) {
+        // 抽奖期间禁止跳跃
+        if (this.isLottery) return;
+
         const ball = this.allBalls.get(ballIdentity);
         if (!ball) {
             return;
@@ -658,6 +683,9 @@ export default class MainScene extends Phaser.Scene {
 
     // 根据 Socket 消息让小球抖动
     jitterBall(ballIdentity) {
+        // 抽奖期间禁止抖动
+        if (this.isLottery) return;
+
         const ball = this.allBalls.get(ballIdentity);
         if (!ball) {
             return;
@@ -697,6 +725,9 @@ export default class MainScene extends Phaser.Scene {
 
     // 根据 Socket 消息在小球位置放烟花
     fireworkBall(ballIdentity) {
+        // 抽奖期间禁止烟花
+        if (this.isLottery) return;
+
         const ball = this.allBalls.get(ballIdentity);
         if (!ball) {
             return;
@@ -785,6 +816,53 @@ export default class MainScene extends Phaser.Scene {
             ? `${ball.ballData.textureName}_highlight`
             : ball.ballData.textureName;
         ball.sprite.setTexture(textureName);
+    }
+
+    // 显示中奖金光效果
+    showWonGlow(ball) {
+        if (!ball.wonGlow) return;
+
+        const radius = ball.ballData.radius || CONFIG.PLAYER_INITIAL_SIZE;
+        const glow = ball.wonGlow;
+
+        // 绘制金光
+        glow.clear();
+        // 外圈淡金光
+        glow.fillStyle(0xffd700, 0.15);
+        glow.fillCircle(0, 0, radius + 20);
+        // 中圈金光
+        glow.fillStyle(0xffd700, 0.25);
+        glow.fillCircle(0, 0, radius + 12);
+        // 内圈金光
+        glow.fillStyle(0xffd700, 0.35);
+        glow.fillCircle(0, 0, radius + 5);
+
+        // 显示金光
+        glow.setAlpha(0.8);
+
+        // 添加呼吸动画
+        if (ball.glowTween) {
+            ball.glowTween.stop();
+        }
+        ball.glowTween = this.tweens.add({
+            targets: glow,
+            alpha: { from: 0.8, to: 0.4 },
+            duration: 1000,
+            yoyo: true,
+            repeat: -1,
+            ease: 'Sine.easeInOut'
+        });
+    }
+
+    // 隐藏中奖金光效果
+    hideWonGlow(ball) {
+        if (!ball.wonGlow) return;
+
+        if (ball.glowTween) {
+            ball.glowTween.stop();
+            ball.glowTween = null;
+        }
+        ball.wonGlow.setAlpha(0);
     }
 
     setupUIListeners() {
@@ -1325,22 +1403,48 @@ export default class MainScene extends Phaser.Scene {
         }
 
         this.isLottery = true;
+
+        // 播放抽奖背景音乐
+        try {
+            if (this.lotteryMusic) {
+                this.lotteryMusic.stop();
+            }
+            this.lotteryMusic = this.sound.add('lotteryMusic', { loop: true, volume: 0.6 });
+            this.lotteryMusic.play();
+            console.log('[Display] 抽奖音乐开始播放');
+        } catch (e) {
+            console.error('[Display] 抽奖音乐播放失败:', e);
+        }
+
+        // 停止所有小球的移动
+        this.allBalls.forEach(ball => {
+            if (ball.body) {
+                ball.body.setVelocity(0, 0);
+            }
+        });
+        // 清除所有速度记录
+        this.ballVelocities.clear();
+
         const currentWinners = [];
         const centerX = this.scale.width / 2;
         const centerY = this.scale.height / 2;
 
-        // 保存小球原始位置
+        // 保存小球原始位置和大小
         const originalPositions = new Map();
+        const originalScales = new Map();
         available.forEach(ball => {
             originalPositions.set(ball, { x: ball.x, y: ball.y });
+            originalScales.set(ball, ball.scaleX);
+            // 统一设置为相同大小
+            ball.setScale(1);
         });
 
         // 创建抽奖舞台
-        this.createLotteryStage(available, currentWinners, lotteryCount, originalPositions);
+        this.createLotteryStage(available, currentWinners, lotteryCount, originalPositions, originalScales);
     }
 
     // 创建炫酷抽奖舞台
-    createLotteryStage(participants, currentWinners, totalCount, originalPositions) {
+    createLotteryStage(participants, currentWinners, totalCount, originalPositions, originalScales) {
         const centerX = this.scale.width / 2;
         const centerY = this.scale.height / 2;
 
@@ -1403,29 +1507,40 @@ export default class MainScene extends Phaser.Scene {
                 targets: ball,
                 x: targetX,
                 y: targetY,
-                duration: 800,
+                duration: 500,
                 ease: 'Back.easeOut',
-                delay: index * 50
+                delay: index * 20
             });
         });
 
         // 等待小球就位后开始抽奖
-        this.time.delayedCall(1000 + participants.length * 50, () => {
-            this.runLotteryAnimation(participants, currentWinners, totalCount, originalPositions, overlay, title, spotlight);
+        this.time.delayedCall(600 + participants.length * 20, () => {
+            this.runLotteryAnimation(participants, currentWinners, totalCount, originalPositions, originalScales, overlay, title, spotlight);
         });
     }
 
     // 运行抽奖动画
-    runLotteryAnimation(participants, currentWinners, remainingCount, originalPositions, overlay, title, spotlight) {
+    runLotteryAnimation(participants, currentWinners, remainingCount, originalPositions, originalScales, overlay, title, spotlight) {
         if (remainingCount <= 0) {
-            // 恢复小球位置
+            // 恢复小球位置和大小
             participants.forEach(ball => {
                 const pos = originalPositions.get(ball);
+                const scale = originalScales.get(ball) || 1;
                 if (pos) {
                     this.tweens.add({
                         targets: ball,
                         x: pos.x,
                         y: pos.y,
+                        scaleX: scale,
+                        scaleY: scale,
+                        duration: 500,
+                        delay: 200
+                    });
+                } else {
+                    this.tweens.add({
+                        targets: ball,
+                        scaleX: scale,
+                        scaleY: scale,
                         duration: 500,
                         delay: 200
                     });
@@ -1446,8 +1561,13 @@ export default class MainScene extends Phaser.Scene {
                     }
                 });
 
-                // 显示中奖庆祝
                 this.showWinnerCelebration(currentWinners);
+
+                // 停止抽奖背景音乐
+                if (this.lotteryMusic) {
+                    this.lotteryMusic.stop();
+                    this.lotteryMusic = null;
+                }
                 this.isLottery = false;
             });
             return;
@@ -1467,107 +1587,253 @@ export default class MainScene extends Phaser.Scene {
         roundText.setOrigin(0.5, 0.5);
         roundText.setDepth(600);
 
-        // 旋转选择动画
-        let currentIndex = 0;
-        let speed = 50; // 初始速度(ms)
-        let totalSpins = 0;
-        const minSpins = available.length * 3; // 至少转3圈
-        const maxSpins = minSpins + Phaser.Math.Between(5, 15); // 随机多转几个
+        // 预先决定中奖者
         const winnerIndex = Phaser.Math.Between(0, available.length - 1);
+        const winner = available[winnerIndex];
 
         // 绘制聚光灯
-        const drawSpotlight = (ball) => {
+        const drawSpotlight = (ball, intensity = 1) => {
             spotlight.clear();
-
-            // 最外圈发光
-            spotlight.fillStyle(0xffd700, 0.15);
+            spotlight.fillStyle(0xffd700, 0.15 * intensity);
             spotlight.fillCircle(ball.x, ball.y, 130);
-
-            // 外圈光晕
-            spotlight.fillStyle(0xffd700, 0.25);
+            spotlight.fillStyle(0xffd700, 0.25 * intensity);
             spotlight.fillCircle(ball.x, ball.y, 100);
-
-            // 中圈光晕
-            spotlight.fillStyle(0xffd700, 0.4);
+            spotlight.fillStyle(0xffd700, 0.4 * intensity);
             spotlight.fillCircle(ball.x, ball.y, 75);
-
-            // 内圈高亮
-            spotlight.fillStyle(0xffffff, 0.3);
+            spotlight.fillStyle(0xffffff, 0.3 * intensity);
             spotlight.fillCircle(ball.x, ball.y, 55);
-
-            // 金色边框
-            spotlight.lineStyle(6, 0xffd700, 1);
+            spotlight.lineStyle(6, 0xffd700, intensity);
             spotlight.strokeCircle(ball.x, ball.y, 65);
-
-            // 外圈闪烁边框
-            spotlight.lineStyle(3, 0xffffff, 0.8);
-            spotlight.strokeCircle(ball.x, ball.y, 90);
         };
 
-        // 缩放动画
-        const pulseTarget = (ball, active) => {
-            if (active) {
+        // 快速随机闪烁动画
+        let flashCount = 0;
+        const totalFlashes = 15 + Phaser.Math.Between(5, 10); // 总闪烁次数
+        let lastHighlighted = null;
+        let speed = 50; // 初始速度
+
+        const flashStep = () => {
+            // 重置上一个高亮的球
+            if (lastHighlighted) {
                 this.tweens.add({
-                    targets: ball,
-                    scaleX: 1.3,
-                    scaleY: 1.3,
-                    duration: 100
-                });
-            } else {
-                this.tweens.add({
-                    targets: ball,
+                    targets: lastHighlighted,
                     scaleX: 1,
                     scaleY: 1,
-                    duration: 100
+                    duration: 30
                 });
+                this.updateBallHighlight(lastHighlighted, false);
             }
-        };
 
-        const spinStep = () => {
-            // 重置上一个
-            const prevIndex = (currentIndex - 1 + available.length) % available.length;
-            pulseTarget(available[prevIndex], false);
-            this.updateBallHighlight(available[prevIndex], false);
-
-            // 高亮当前
-            const current = available[currentIndex];
-            pulseTarget(current, true);
-            this.updateBallHighlight(current, true);
-            drawSpotlight(current);
-
-            totalSpins++;
-            currentIndex = (currentIndex + 1) % available.length;
+            flashCount++;
 
             // 判断是否结束
-            if (totalSpins >= maxSpins && currentIndex === (winnerIndex + 1) % available.length) {
-                // 选中winner
-                const winner = available[winnerIndex];
-                winner.ballData.hasWon = true;
-                this.wonBallIds.add(winner.ballData.id); // 独立存储中奖记录
-                currentWinners.push(winner);
-
-                // 中奖特效
-                this.showSingleWinnerEffect(winner, () => {
-                    roundText.destroy();
-                    // 继续下一轮
-                    this.time.delayedCall(500, () => {
-                        this.runLotteryAnimation(participants, currentWinners, remainingCount - 1, originalPositions, overlay, title, spotlight);
-                    });
-                });
+            if (flashCount >= totalFlashes) {
+                // 最终定格在中奖者
+                this.revealWinner(winner, available, spotlight, drawSpotlight, roundText,
+                    participants, currentWinners, remainingCount, originalPositions, originalScales, overlay, title);
                 return;
             }
 
-            // 计算速度 - 逐渐减慢
-            if (totalSpins > minSpins) {
-                const progress = (totalSpins - minSpins) / (maxSpins - minSpins);
-                speed = 50 + progress * 250; // 50ms -> 300ms
+            // 随机选一个球高亮（最后几次更可能选中中奖者）
+            let targetBall;
+            if (flashCount > totalFlashes - 5 && Math.random() < 0.4) {
+                targetBall = winner;
+            } else {
+                targetBall = available[Phaser.Math.Between(0, available.length - 1)];
             }
 
-            this.time.delayedCall(speed, spinStep);
+            // 高亮当前球
+            this.tweens.add({
+                targets: targetBall,
+                scaleX: 1.2,
+                scaleY: 1.2,
+                duration: 30
+            });
+            this.updateBallHighlight(targetBall, true);
+            drawSpotlight(targetBall, 0.7);
+            lastHighlighted = targetBall;
+
+            // 逐渐减速
+            if (flashCount > totalFlashes * 0.6) {
+                const progress = (flashCount - totalFlashes * 0.6) / (totalFlashes * 0.4);
+                speed = 50 + progress * progress * 150; // 50ms -> 200ms
+            }
+
+            this.time.delayedCall(speed, flashStep);
         };
 
-        // 开始旋转
-        this.time.delayedCall(500, spinStep);
+        // 开始闪烁
+        this.time.delayedCall(200, flashStep);
+    }
+
+    // 揭晓中奖者
+    revealWinner(winner, available, spotlight, drawSpotlight, roundText, participants, currentWinners, remainingCount, originalPositions, originalScales, overlay, title) {
+        const centerX = this.scale.width / 2;
+        const centerY = this.scale.height / 2;
+
+        // 其他球变暗
+        available.forEach(ball => {
+            if (ball !== winner) {
+                this.tweens.add({
+                    targets: ball,
+                    alpha: 0.3,
+                    scaleX: 0.8,
+                    scaleY: 0.8,
+                    duration: 300
+                });
+            }
+        });
+
+        // 中奖者飞到中心并放大
+        this.tweens.add({
+            targets: winner,
+            x: centerX,
+            y: centerY,
+            scaleX: 1.8,
+            scaleY: 1.8,
+            duration: 400,
+            ease: 'Back.easeOut',
+            onUpdate: () => {
+                drawSpotlight(winner, 1.5);
+            }
+        });
+
+        // 创建扩散光环
+        this.time.delayedCall(300, () => {
+            this.createWinnerRings(centerX, centerY);
+        });
+
+        // 创建粒子爆炸
+        this.time.delayedCall(400, () => {
+            this.createGoldenParticles(centerX, centerY);
+            // 屏幕震动
+            this.cameras.main.shake(200, 0.01);
+        });
+
+        // 标记中奖
+        winner.ballData.hasWon = true;
+        this.wonBallIds.add(winner.ballData.id);
+        currentWinners.push(winner);
+
+        // 显示中奖金光效果
+        this.showWonGlow(winner);
+
+        // 显示中奖文字
+        this.time.delayedCall(500, () => {
+            const winText = this.add.text(centerX, centerY - 120, '🎉 恭喜中奖 🎉', {
+                fontSize: '36px',
+                fontFamily: 'Arial',
+                fontStyle: 'bold',
+                color: '#ffd700',
+                stroke: '#000000',
+                strokeThickness: 4
+            });
+            winText.setOrigin(0.5, 0.5);
+            winText.setDepth(800);
+            winText.setScale(0);
+
+            this.tweens.add({
+                targets: winText,
+                scaleX: 1,
+                scaleY: 1,
+                duration: 300,
+                ease: 'Back.easeOut'
+            });
+
+            // 恢复其他球并继续
+            this.time.delayedCall(1000, () => {
+                // 恢复其他球的透明度
+                available.forEach(ball => {
+                    if (ball !== winner) {
+                        this.tweens.add({
+                            targets: ball,
+                            alpha: 1,
+                            scaleX: 1,
+                            scaleY: 1,
+                            duration: 200
+                        });
+                    }
+                });
+
+                // 中奖者回到原位
+                const originalPos = originalPositions.get(winner);
+                if (originalPos) {
+                    this.tweens.add({
+                        targets: winner,
+                        x: originalPos.x,
+                        y: originalPos.y,
+                        scaleX: 1,
+                        scaleY: 1,
+                        duration: 300
+                    });
+                }
+
+                winText.destroy();
+                roundText.destroy();
+                spotlight.clear();
+
+                // 继续下一轮
+                this.time.delayedCall(300, () => {
+                    this.runLotteryAnimation(participants, currentWinners, remainingCount - 1, originalPositions, originalScales, overlay, title, spotlight);
+                });
+            });
+        });
+    }
+
+    // 创建金色粒子爆炸
+    createGoldenParticles(x, y) {
+        const particles = [];
+        const colors = [0xffd700, 0xffec8b, 0xffa500, 0xffffff];
+
+        for (let i = 0; i < 30; i++) {
+            const particle = this.add.graphics();
+            particle.fillStyle(colors[Phaser.Math.Between(0, colors.length - 1)], 1);
+            particle.fillCircle(0, 0, Phaser.Math.Between(3, 8));
+            particle.setPosition(x, y);
+            particle.setDepth(750);
+            particles.push(particle);
+
+            const angle = (Math.PI * 2 / 30) * i + Math.random() * 0.5;
+            const distance = Phaser.Math.Between(100, 200);
+            const targetX = x + Math.cos(angle) * distance;
+            const targetY = y + Math.sin(angle) * distance;
+
+            this.tweens.add({
+                targets: particle,
+                x: targetX,
+                y: targetY,
+                alpha: 0,
+                scaleX: 0.3,
+                scaleY: 0.3,
+                duration: Phaser.Math.Between(500, 800),
+                ease: 'Cubic.easeOut',
+                onComplete: () => particle.destroy()
+            });
+        }
+    }
+
+    // 创建扩散光环
+    createWinnerRings(x, y) {
+        for (let i = 0; i < 3; i++) {
+            const ring = this.add.graphics();
+            ring.lineStyle(4, 0xffd700, 1);
+            ring.strokeCircle(0, 0, 50);
+            ring.setPosition(x, y);
+            ring.setDepth(740);
+            ring.setAlpha(1);
+            ring.setScale(0.5);
+
+            this.tweens.add({
+                targets: ring,
+                scaleX: 3 + i * 0.5,
+                scaleY: 3 + i * 0.5,
+                alpha: 0,
+                duration: 600,
+                delay: i * 150,
+                ease: 'Cubic.easeOut',
+                onComplete: () => ring.destroy()
+            });
+        }
     }
 
     // 单个中奖者特效
@@ -2179,6 +2445,9 @@ export default class MainScene extends Phaser.Scene {
 
     // 检查所有小球边界
     checkBallsBounds() {
+        // 抽奖期间禁止边界检查和反弹
+        if (this.isLottery) return;
+
         const w = this.scale.width;
         const h = this.scale.height;
         const bounce = 0.5;
@@ -2218,6 +2487,9 @@ export default class MainScene extends Phaser.Scene {
     }
 
     handleBallCollisions() {
+        // 抽奖期间禁止碰撞
+        if (this.isLottery) return;
+
         const balls = Array.from(this.allBalls.values());
 
         // Ball vs Ball
@@ -2439,6 +2711,11 @@ export default class MainScene extends Phaser.Scene {
             // 更新名字文字大小（保持相对大小）
             if (ball.nameText) {
                 ball.nameText.setFontSize(`${baseRadius * 0.7}px`);
+            }
+
+            // 如果已中奖，更新金光效果
+            if (ball.ballData.hasWon) {
+                this.showWonGlow(ball);
             }
         }
     }

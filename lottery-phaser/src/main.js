@@ -14,6 +14,9 @@ const config = {
             debug: false
         }
     },
+    audio: {
+        disableWebAudio: false
+    },
     scene: [MainScene]
 };
 
