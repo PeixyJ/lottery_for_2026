@@ -246,18 +246,6 @@ export default class MainScene extends Phaser.Scene {
             this.spawnGolds();
         });
 
-        // 创建小球
-        socketManager.on('CREATE_BALL', (data) => {
-            // data: { ballIdentity, nickname, color, image, localX, localY, score }
-            this.createBall(data);
-        });
-
-        // 删除小球
-        socketManager.on('DELETE_BALL', (data) => {
-            // data: { ballIdentity }
-            this.deleteBall(data.ballIdentity);
-        });
-
         // 移动小球
         socketManager.on('MOVE_BALL', (data) => {
             // data: { ballIdentity, x, z }

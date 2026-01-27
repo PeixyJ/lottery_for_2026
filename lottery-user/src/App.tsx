@@ -146,10 +146,9 @@ function App() {
 
     setJoystickPos({ x: deltaX, y: deltaY })
 
-    // 计算移动方向 (归一化到 -0.5 到 0.5 的范围，向右旋转45度)
-    const cos45 = 0.707
-    const normalizedX = ((deltaX + deltaY) * cos45 / maxRadius) * 0.5
-    const normalizedZ = ((deltaY - deltaX) * cos45 / maxRadius) * 0.5
+    // 计算移动方向 (归一化到 -0.5 到 0.5 的范围)
+    const normalizedX = (deltaX / maxRadius) * 0.5
+    const normalizedZ = (deltaY / maxRadius) * 0.5
 
     // 发送移动消息
     handleMove(normalizedX, normalizedZ)
@@ -172,9 +171,8 @@ function App() {
       }
       moveIntervalRef.current = window.setInterval(() => {
         const maxRadius = 50
-        const cos45 = 0.707
-        const normalizedX = ((joystickPos.x + joystickPos.y) * cos45 / maxRadius) * 0.5
-        const normalizedZ = ((joystickPos.y - joystickPos.x) * cos45 / maxRadius) * 0.5
+        const normalizedX = (joystickPos.x / maxRadius) * 0.5
+        const normalizedZ = (joystickPos.y / maxRadius) * 0.5
         if (normalizedX !== 0 || normalizedZ !== 0) {
           handleMove(normalizedX, normalizedZ)
         }
