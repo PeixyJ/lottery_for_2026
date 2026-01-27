@@ -65,7 +65,7 @@ public class UserWebSocketHandler extends TextWebSocketHandler {
         String images = params.get(IMAGE);
         String roomId = params.get(ROOM_ID);
 
-        if (ballIdentity == null || ballIdentity.isBlank() || nickname == null || nickname.isBlank()) {
+        if (ballIdentity == null || ballIdentity.isBlank()) {
             log.warn("[Client] 缺少必要参数 bellId 或 clientId，关闭连接 | uri={}", uri);
             session.close(CloseStatus.BAD_DATA);
             return;

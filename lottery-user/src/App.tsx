@@ -1,16 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { pinyin } from 'pinyin-pro'
 import './App.css'
-
-// 生成随机颜色
-function generateRandomColor(): string {
-  const colors = [
-    '#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7',
-    '#DDA0DD', '#98D8C8', '#F7DC6F', '#BB8FCE', '#85C1E9',
-    '#F8B500', '#FF6F61', '#6B5B95', '#88B04B', '#F7CAC9'
-  ]
-  return colors[Math.floor(Math.random() * colors.length)]
-}
 
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'error'
 
@@ -23,13 +12,9 @@ interface BallMessage {
 
 function App() {
   const [roomId, setRoomId] = useState('1301')
-  const [nickname, setNickname] = useState(() => {
-    return localStorage.getItem('nickname') || ''
-  })
   const [ballIdentity, setBallIdentity] = useState(() => {
     return localStorage.getItem('ballIdentity') || ''
   })
-  const [color, setColor] = useState(generateRandomColor)
   const [status, setStatus] = useState<ConnectionStatus>('disconnected')
   const [message, setMessage] = useState('')
   const [isJoined, setIsJoined] = useState(false)
@@ -78,13 +63,7 @@ function App() {
     setFireworkCooldown(5)
   }, [sendMessage, fireworkCooldown])
 
-  // 缓存昵称和身份标识
-  useEffect(() => {
-    if (nickname) {
-      localStorage.setItem('nickname', nickname)
-    }
-  }, [nickname])
-
+  // 缓存身份标识
   useEffect(() => {
     if (ballIdentity) {
       localStorage.setItem('ballIdentity', ballIdentity)
@@ -186,8 +165,8 @@ function App() {
   }, [isDragging, joystickPos, handleMove])
 
   const connectWebSocket = useCallback(() => {
-    if (!roomId.trim() || !nickname.trim() || !ballIdentity.trim()) {
-      setMessage('请输入房间号、昵称和身份标识')
+    if (!roomId.trim() || !ballIdentity.trim()) {
+      setMessage('请输入房间号和身份标识')
       return
     }
 
@@ -196,8 +175,8 @@ function App() {
 
     const params = new URLSearchParams({
       ballIdentity: ballIdentity.trim(),
-      nickname: nickname.trim(),
-      color: color,
+      nickname: '',
+      color: '',
       image: '',
       roomId: roomId.trim()
     })
@@ -261,7 +240,7 @@ function App() {
       setStatus('error')
       setMessage('连接失败')
     }
-  }, [roomId, nickname, ballIdentity, color, isJoined, socketHost])
+  }, [roomId, ballIdentity, isJoined, socketHost])
 
   const disconnect = useCallback(() => {
     if (scoreIntervalRef.current) {
@@ -290,14 +269,6 @@ function App() {
     setTempSocketHost(socketHost)
     setShowSettings(true)
   }, [socketHost])
-
-  // 昵称失去焦点时自动生成拼音作为身份标识
-  const handleNicknameBlur = useCallback(() => {
-    if (nickname.trim() && !ballIdentity.trim()) {
-      const pinyinStr = pinyin(nickname.trim(), { toneType: 'none', type: 'array' }).join('')
-      setBallIdentity(pinyinStr.toLowerCase())
-    }
-  }, [nickname, ballIdentity])
 
   // 重连功能
   const reconnect = useCallback(() => {
@@ -364,48 +335,14 @@ function App() {
             </div>
 
             <div className="form-group">
-              <label>您的昵称</label>
-              <input
-                type="text"
-                value={nickname}
-                onChange={(e) => setNickname(e.target.value)}
-                onBlur={handleNicknameBlur}
-                placeholder="请输入您的昵称 例如 欣奕"
-                disabled={status === 'connecting'}
-                maxLength={3}
-              />
-            </div>
-
-            <div className="form-group">
               <label>身份标识</label>
               <input
                 type="text"
                 value={ballIdentity}
                 onChange={(e) => setBallIdentity(e.target.value)}
-                placeholder="请输入身份标识 例如 peixinyi"
+                placeholder="请输入姓名首字母，如：刘德华 → LDH"
                 disabled={status === 'connecting'}
               />
-            </div>
-
-            <div className="form-group">
-              <label>选择颜色</label>
-              <div className="color-picker">
-                <input
-                  type="color"
-                  value={color}
-                  onChange={(e) => setColor(e.target.value)}
-                  disabled={status === 'connecting'}
-                />
-                <span className="color-value">{color}</span>
-                <button
-                  type="button"
-                  className="random-color-btn"
-                  onClick={() => setColor(generateRandomColor())}
-                  disabled={status === 'connecting'}
-                >
-                  随机
-                </button>
-              </div>
             </div>
 
             <button
@@ -426,11 +363,11 @@ function App() {
           <div className="control-panel">
             {/* 用户信息栏 */}
             <div className="user-info-bar">
-              <div className="user-avatar" style={{ backgroundColor: color }}>
-                {nickname.charAt(0)}
+              <div className="user-avatar">
+                {ballIdentity.charAt(0).toUpperCase()}
               </div>
               <div className="user-details">
-                <span className="user-name">{nickname}</span>
+                <span className="user-name">{ballIdentity}</span>
                 <span className="room-info">房间: {roomId}</span>
               </div>
               <div className="score-display">
