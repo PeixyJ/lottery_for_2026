@@ -101,6 +101,52 @@ export default class MainScene extends Phaser.Scene {
                 this.sound.unlock();
             }
         });
+
+        // 加载 CSV 名单并创建小球
+        this.loadPlayersFromCSV();
+    }
+
+    // ========== CSV 加载方法 ==========
+
+    async loadPlayersFromCSV() {
+        try {
+            const response = await fetch('/players.csv');
+            if (!response.ok) {
+                console.warn('[Display] Failed to load players.csv:', response.status);
+                return;
+            }
+
+            const csvText = await response.text();
+            const lines = csvText.trim().split('\n');
+
+            // 跳过标题行
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i].trim();
+                if (!line) continue;
+
+                // 解析 CSV 行（名称,编码）
+                const [name, code] = line.split(',').map(s => s.trim());
+                if (!name || !code) continue;
+
+                // 随机颜色
+                const colors = ['red', 'green', 'blue', 'yellow', 'pink', 'cyan', 'orange', 'purple'];
+                const randomColor = colors[Math.floor(Math.random() * colors.length)];
+
+                // 创建小球
+                this.createBall({
+                    ballIdentity: code,
+                    nickname: name,
+                    color: randomColor,
+                    localX: 0,  // 0 表示随机位置
+                    localY: 0,
+                    score: 0
+                });
+            }
+
+            console.log(`[Display] Loaded ${lines.length - 1} players from CSV`);
+        } catch (error) {
+            console.error('[Display] Error loading players.csv:', error);
+        }
     }
 
     // ========== Socket Methods ==========
