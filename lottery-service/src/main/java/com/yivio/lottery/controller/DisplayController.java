@@ -281,4 +281,48 @@ public class DisplayController {
         log.info("停止大决战");
     }
 
+    /**
+     * 展示图片
+     *
+     * @param imageId 图片编号
+     */
+    @PostMapping("/image/show")
+    public void showImage(@RequestParam("imageId") String imageId) {
+        SocketRequest<Map<String, String>> request = new SocketRequest<>("SHOW_IMAGE", Map.of("imageId", imageId));
+        sessionManager.broadcastToDisplays(request);
+        log.info("展示图片 | imageId={}", imageId);
+    }
+
+    /**
+     * 关闭展示图片
+     */
+    @PostMapping("/image/hide")
+    public void hideImage() {
+        SocketRequest<Void> request = new SocketRequest<>("HIDE_IMAGE", null);
+        sessionManager.broadcastToDisplays(request);
+        log.info("关闭展示图片");
+    }
+
+    /**
+     * 展示二维码
+     *
+     * @param content 二维码内容（如用户加入房间的URL）
+     */
+    @PostMapping("/qrcode/show")
+    public void showQrcode(@RequestParam("content") String content) {
+        SocketRequest<Map<String, String>> request = new SocketRequest<>("SHOW_QRCODE", Map.of("content", content));
+        sessionManager.broadcastToDisplays(request);
+        log.info("展示二维码 | content={}", content);
+    }
+
+    /**
+     * 隐藏二维码
+     */
+    @PostMapping("/qrcode/hide")
+    public void hideQrcode() {
+        SocketRequest<Void> request = new SocketRequest<>("HIDE_QRCODE", null);
+        sessionManager.broadcastToDisplays(request);
+        log.info("隐藏二维码");
+    }
+
 }

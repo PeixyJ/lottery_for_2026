@@ -43,6 +43,8 @@ export default class MainScene extends Phaser.Scene {
         this.minBoundaryRadius = 150; // 最小边界半径
         this.timerText = null; // 计时器文本
         this.lotteryMusic = null; // 抽奖背景音乐
+        this.centerImageDisplay = null; // 当前显示的居中图片
+        this.qrcodeDisplay = null; // 二维码显示对象
     }
 
     preload() {
@@ -53,6 +55,8 @@ export default class MainScene extends Phaser.Scene {
         this.load.image('gold', '/images/j.png');
         // 加载抽奖背景音乐
         this.load.audio('lotteryMusic', '/lotterydraw.wav');
+        // 加载二维码图片
+        this.load.image('qrcode', '/images/QRCODE.png');
     }
 
     create() {
@@ -124,9 +128,13 @@ export default class MainScene extends Phaser.Scene {
                 const line = lines[i].trim();
                 if (!line) continue;
 
-                // 解析 CSV 行（名称,编码）
-                const [name, code] = line.split(',').map(s => s.trim());
+                // 解析 CSV 行（名称,编码,能否中奖）
+                const parts = line.split(',').map(s => s.trim());
+                const [name, code, canWinFlag] = parts;
                 if (!name || !code) continue;
+
+                // 解析能否中奖标志（默认为 Y）
+                const canWin = canWinFlag !== 'N';
 
                 // 随机颜色
                 const colors = ['red', 'green', 'blue', 'yellow', 'pink', 'cyan', 'orange', 'purple'];
@@ -139,7 +147,8 @@ export default class MainScene extends Phaser.Scene {
                     color: randomColor,
                     localX: 0,  // 0 表示随机位置
                     localY: 0,
-                    score: 0
+                    score: 0,
+                    canWin: canWin
                 });
             }
 
@@ -316,6 +325,28 @@ export default class MainScene extends Phaser.Scene {
         socketManager.on('STOP_BATTLE', () => {
             this.stopBattleMode();
         });
+
+        // 显示图片
+        socketManager.on('SHOW_IMAGE', (data) => {
+            // data: { imageId }
+            const imageId = data?.imageId || '1';
+            this.showCenterImage(imageId);
+        });
+
+        // 隐藏图片
+        socketManager.on('HIDE_IMAGE', () => {
+            this.hideCenterImage();
+        });
+
+        // 显示二维码
+        socketManager.on('SHOW_QRCODE', () => {
+            this.showQRCode();
+        });
+
+        // 隐藏二维码
+        socketManager.on('HIDE_QRCODE', () => {
+            this.hideQRCode();
+        });
     }
 
     // 绑定客户端到小球
@@ -482,7 +513,7 @@ export default class MainScene extends Phaser.Scene {
 
     // 根据 Socket 消息创建小球
     createBall(data) {
-        const { ballIdentity, nickname, color, image, localX, localY, score } = data;
+        const { ballIdentity, nickname, color, image, localX, localY, score, canWin } = data;
 
         // 大决战模式下禁止新加入小球
         if (this.gameMode === 'battle') {
@@ -585,10 +616,15 @@ export default class MainScene extends Phaser.Scene {
             textureName: textureName,
             hasWon: hasWon,
             isHighlight: false,
-            speedMultiplier: 1 // 速度乘数，随分数降低
+            speedMultiplier: 1, // 速度乘数，随分数降低
+            canWin: canWin !== false // 能否中奖标志，默认为 true
         };
 
-        // 如果有初始分数，更新大小和速度
+        // 启用物理
+        this.physics.world.enable(ball);
+        ball.body.setCircle(CONFIG.PLAYER_INITIAL_SIZE, -CONFIG.PLAYER_INITIAL_SIZE, -CONFIG.PLAYER_INITIAL_SIZE);
+
+        // 如果有初始分数，更新大小和速度（必须在物理体创建之后）
         if (score && score > 0) {
             this.updateBallSizeAndSpeed(ball);
         }
@@ -597,10 +633,6 @@ export default class MainScene extends Phaser.Scene {
         if (hasWon) {
             this.showWonGlow(ball);
         }
-
-        // 启用物理
-        this.physics.world.enable(ball);
-        ball.body.setCircle(CONFIG.PLAYER_INITIAL_SIZE, -CONFIG.PLAYER_INITIAL_SIZE, -CONFIG.PLAYER_INITIAL_SIZE);
         // 禁用默认世界边界碰撞，由 checkBallsBounds 手动处理（让小球中心贴边，视觉可超出）
         ball.body.setCollideWorldBounds(false);
         ball.body.setBounce(0.5);
@@ -1357,6 +1389,238 @@ export default class MainScene extends Phaser.Scene {
         });
     }
 
+    // 在页面中间显示图片
+    showCenterImage(imageId) {
+        const imagePath = `/images/${imageId}.jpg`;
+        const textureKey = `center_image_${imageId}_${Date.now()}`;
+
+        // 动态加载图片
+        this.load.image(textureKey, imagePath);
+        this.load.once('complete', () => {
+            this.createCenterImageDisplay(textureKey);
+        });
+        this.load.start();
+    }
+
+    // 创建居中图片显示
+    createCenterImageDisplay(textureKey) {
+        // 如果已有显示的图片，先关闭
+        if (this.centerImageDisplay) {
+            this.hideCenterImage();
+        }
+
+        const centerX = this.scale.width / 2;
+        const centerY = this.scale.height / 2;
+
+        // 创建半透明背景遮罩
+        const overlay = this.add.graphics();
+        overlay.fillStyle(0x000000, 0.7);
+        overlay.fillRect(0, 0, this.scale.width, this.scale.height);
+        overlay.setDepth(5000);
+        overlay.setInteractive(new Phaser.Geom.Rectangle(0, 0, this.scale.width, this.scale.height), Phaser.Geom.Rectangle.Contains);
+
+        // 创建图片容器
+        const container = this.add.container(centerX, centerY);
+        container.setDepth(5001);
+
+        // 图片
+        const image = this.add.image(0, 0, textureKey);
+
+        // 计算缩放，使图片适应屏幕（最大占屏幕 80%）
+        const maxWidth = this.scale.width * 0.8;
+        const maxHeight = this.scale.height * 0.8;
+        const scaleX = maxWidth / image.width;
+        const scaleY = maxHeight / image.height;
+        const scale = Math.min(scaleX, scaleY, 1); // 不放大超过原始大小
+        image.setScale(scale);
+
+        // 添加白色边框
+        const borderGraphics = this.add.graphics();
+        const imgWidth = image.width * scale;
+        const imgHeight = image.height * scale;
+        borderGraphics.lineStyle(4, 0xffffff, 1);
+        borderGraphics.strokeRect(-imgWidth / 2 - 8, -imgHeight / 2 - 8, imgWidth + 16, imgHeight + 16);
+
+        container.add(borderGraphics);
+        container.add(image);
+
+        // 添加关闭按钮
+        const closeBtn = this.add.text(imgWidth / 2 + 20, -imgHeight / 2 - 20, '✕', {
+            fontSize: '36px',
+            fontFamily: 'Arial',
+            color: '#ffffff',
+            stroke: '#000000',
+            strokeThickness: 3
+        });
+        closeBtn.setOrigin(0.5, 0.5);
+        closeBtn.setInteractive({ useHandCursor: true });
+        container.add(closeBtn);
+
+        // 保存引用
+        this.centerImageDisplay = { container, overlay };
+
+        // 关闭函数
+        const closeDisplay = () => {
+            this.hideCenterImage();
+        };
+
+        // 点击关闭按钮关闭
+        closeBtn.on('pointerdown', closeDisplay);
+        closeBtn.on('pointerover', () => {
+            this.tweens.add({ targets: closeBtn, scale: 1.2, duration: 100 });
+        });
+        closeBtn.on('pointerout', () => {
+            this.tweens.add({ targets: closeBtn, scale: 1, duration: 100 });
+        });
+
+        // 点击遮罩关闭
+        overlay.on('pointerdown', closeDisplay);
+
+        // 入场动画
+        container.setScale(0);
+        container.setAlpha(0);
+        overlay.setAlpha(0);
+
+        this.tweens.add({
+            targets: overlay,
+            alpha: 1,
+            duration: 200
+        });
+
+        this.tweens.add({
+            targets: container,
+            scale: 1,
+            alpha: 1,
+            duration: 400,
+            ease: 'Back.easeOut'
+        });
+
+        console.log(`[Display] Showing center image: ${textureKey}`);
+    }
+
+    // 隐藏居中图片
+    hideCenterImage() {
+        if (!this.centerImageDisplay) {
+            console.log('[Display] No center image to hide');
+            return;
+        }
+
+        const { container, overlay } = this.centerImageDisplay;
+        this.centerImageDisplay = null;
+
+        this.tweens.add({
+            targets: [container, overlay],
+            alpha: 0,
+            duration: 300,
+            onComplete: () => {
+                container.destroy();
+                overlay.destroy();
+            }
+        });
+
+        // 同时触发重置抽奖功能
+        this.closeCelebration();
+
+        console.log('[Display] Hiding center image and resetting lottery');
+    }
+
+    // 显示二维码
+    showQRCode() {
+        // 如果已有显示的二维码，先隐藏
+        if (this.qrcodeDisplay) {
+            this.hideQRCode();
+        }
+
+        const centerX = this.scale.width / 2;
+        const centerY = this.scale.height / 2;
+
+        // 创建半透明背景遮罩
+        const overlay = this.add.graphics();
+        overlay.fillStyle(0x000000, 0.7);
+        overlay.fillRect(0, 0, this.scale.width, this.scale.height);
+        overlay.setDepth(5000);
+
+        // 创建容器
+        const container = this.add.container(centerX, centerY);
+        container.setDepth(5001);
+
+        // 二维码图片
+        const qrImage = this.add.image(0, 0, 'qrcode');
+
+        // 计算缩放，使二维码适应屏幕（最大占屏幕 60%）
+        const maxWidth = this.scale.width * 0.6;
+        const maxHeight = this.scale.height * 0.6;
+        const scaleX = maxWidth / qrImage.width;
+        const scaleY = maxHeight / qrImage.height;
+        const scale = Math.min(scaleX, scaleY, 1);
+        qrImage.setScale(scale);
+
+        // 添加白色边框和背景
+        const imgWidth = qrImage.width * scale;
+        const imgHeight = qrImage.height * scale;
+        const padding = 20;
+
+        const bgGraphics = this.add.graphics();
+        bgGraphics.fillStyle(0xffffff, 1);
+        bgGraphics.fillRoundedRect(
+            -imgWidth / 2 - padding,
+            -imgHeight / 2 - padding,
+            imgWidth + padding * 2,
+            imgHeight + padding * 2,
+            16
+        );
+
+        container.add(bgGraphics);
+        container.add(qrImage);
+
+        // 保存引用
+        this.qrcodeDisplay = { container, overlay };
+
+        // 入场动画
+        container.setScale(0);
+        container.setAlpha(0);
+        overlay.setAlpha(0);
+
+        this.tweens.add({
+            targets: overlay,
+            alpha: 1,
+            duration: 200
+        });
+
+        this.tweens.add({
+            targets: container,
+            scale: 1,
+            alpha: 1,
+            duration: 400,
+            ease: 'Back.easeOut'
+        });
+
+        console.log('[Display] Showing QR code');
+    }
+
+    // 隐藏二维码
+    hideQRCode() {
+        if (!this.qrcodeDisplay) {
+            console.log('[Display] No QR code to hide');
+            return;
+        }
+
+        const { container, overlay } = this.qrcodeDisplay;
+        this.qrcodeDisplay = null;
+
+        this.tweens.add({
+            targets: [container, overlay],
+            alpha: 0,
+            duration: 300,
+            onComplete: () => {
+                container.destroy();
+                overlay.destroy();
+            }
+        });
+
+        console.log('[Display] Hiding QR code');
+    }
+
     spawnGolds() {
         for (let i = 0; i < CONFIG.GOLD_COUNT; i++) {
             const x = Phaser.Math.Between(30, this.scale.width - 30);
@@ -1608,8 +1872,18 @@ export default class MainScene extends Phaser.Scene {
         }
 
         const available = participants.filter(p => !p.ballData.hasWon);
+        // 可中奖的小球（用于选择中奖者）
+        const eligibleForWin = available.filter(p => p.ballData.canWin !== false);
         const centerX = this.scale.width / 2;
         const centerY = this.scale.height / 2;
+
+        // 检查是否还有可中奖的小球
+        if (eligibleForWin.length === 0) {
+            console.log('[Display] No eligible participants for lottery');
+            // 直接结束抽奖
+            this.runLotteryAnimation(participants, currentWinners, 0, originalPositions, originalScales, overlay, title, spotlight);
+            return;
+        }
 
         // 当前轮次提示
         const roundText = this.add.text(centerX, centerY - 200, `第 ${currentWinners.length + 1} / ${currentWinners.length + remainingCount} 位`, {
@@ -1621,9 +1895,9 @@ export default class MainScene extends Phaser.Scene {
         roundText.setOrigin(0.5, 0.5);
         roundText.setDepth(600);
 
-        // 预先决定中奖者
-        const winnerIndex = Phaser.Math.Between(0, available.length - 1);
-        const winner = available[winnerIndex];
+        // 预先决定中奖者（只从可中奖的小球中选择）
+        const winnerIndex = Phaser.Math.Between(0, eligibleForWin.length - 1);
+        const winner = eligibleForWin[winnerIndex];
 
         // 绘制聚光灯
         const drawSpotlight = (ball, intensity = 1) => {
@@ -2608,7 +2882,8 @@ export default class MainScene extends Phaser.Scene {
                 const minDist = ballRadius + CONFIG.GOLD_SIZE / 2;
 
                 if (distSq < minDist * minDist) {
-                    ball.ballData.score += 5;
+                    // 能否中奖标志为 N 的小球捡到金币只得 2 分，否则得 5 分
+                    ball.ballData.score += ball.ballData.canWin === false ? 2 : 5;
                     gold.destroy();
                     this.golds.splice(i, 1);
                     scoreChanged = true;
@@ -3000,13 +3275,8 @@ export default class MainScene extends Phaser.Scene {
                     // 胜者获得败者的积分
                     winner.ballData.score += loser.ballData.score;
 
-                    // 胜者稍微变大
-                    const newRadius = Math.min(winner.ballData.radius + 5, CONFIG.PLAYER_INITIAL_SIZE * 2);
-                    winner.ballData.radius = newRadius;
-                    if (winner.body) {
-                        winner.body.setCircle(newRadius, -newRadius, -newRadius);
-                    }
-                    winner.setScale(newRadius / CONFIG.PLAYER_INITIAL_SIZE);
+                    // 使用统一的方法更新大小（与正常模式一致）
+                    this.updateBallSizeAndSpeed(winner);
 
                     // 标记败者删除
                     toRemove.push(loser);

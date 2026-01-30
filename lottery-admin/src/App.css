@@ -371,6 +371,17 @@ body {
 }
 
 /* ========================================
+   展示图片按钮
+   ======================================== */
+
+.btn-image {
+  background: linear-gradient(135deg, #69c0ff 0%, #1890ff 100%);
+  color: white;
+  box-shadow: 0 3px 10px rgba(24, 144, 255, 0.3);
+  min-height: 80px;
+}
+
+/* ========================================
    重置按钮
    ======================================== */
 
@@ -410,6 +421,25 @@ body {
 }
 
 .btn-battle-stop {
+  flex: 1;
+  background: linear-gradient(135deg, #8c8c8c 0%, #595959 100%);
+  color: white;
+  min-height: 80px;
+}
+
+/* ========================================
+   二维码按钮
+   ======================================== */
+
+.btn-qrcode-show {
+  flex: 1;
+  background: linear-gradient(135deg, #36cfc9 0%, #13c2c2 100%);
+  color: white;
+  box-shadow: 0 3px 10px rgba(19, 194, 194, 0.3);
+  min-height: 80px;
+}
+
+.btn-qrcode-hide {
   flex: 1;
   background: linear-gradient(135deg, #8c8c8c 0%, #595959 100%);
   color: white;

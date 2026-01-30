@@ -1,5 +1,5 @@
-// const BASE_URL = 'http://lottery-server.eternalcloud.cn';
-const BASE_URL = 'http://localhost:8080';
+const BASE_URL = 'http://lottery-server.eternalcloud.cn';
+// const BASE_URL = 'http://localhost:8080';
 
 export const api = {
   // 鞭炮雨控制 - 固定参数
@@ -88,6 +88,48 @@ export const api = {
     });
     if (!response.ok) {
       throw new Error('清除房间分数缓存失败');
+    }
+  },
+
+  // 展示图片
+  showImage: async (imageId: string): Promise<void> => {
+    const searchParams = new URLSearchParams({ imageId });
+    const response = await fetch(`${BASE_URL}/display/image/show?${searchParams}`, {
+      method: 'POST',
+    });
+    if (!response.ok) {
+      throw new Error('展示图片失败');
+    }
+  },
+
+  // 关闭展示图片
+  hideImage: async (): Promise<void> => {
+    const response = await fetch(`${BASE_URL}/display/image/hide`, {
+      method: 'POST',
+    });
+    if (!response.ok) {
+      throw new Error('关闭展示图片失败');
+    }
+  },
+
+  // 展示二维码
+  showQRCode: async (content: string): Promise<void> => {
+    const searchParams = new URLSearchParams({ content });
+    const response = await fetch(`${BASE_URL}/display/qrcode/show?${searchParams}`, {
+      method: 'POST',
+    });
+    if (!response.ok) {
+      throw new Error('展示二维码失败');
+    }
+  },
+
+  // 隐藏二维码
+  hideQRCode: async (): Promise<void> => {
+    const response = await fetch(`${BASE_URL}/display/qrcode/hide`, {
+      method: 'POST',
+    });
+    if (!response.ok) {
+      throw new Error('隐藏二维码失败');
     }
   },
 };

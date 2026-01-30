@@ -194,6 +194,92 @@ function App() {
         </div>
       </section>
 
+      {/* 展示图片 */}
+      <section className="card">
+        <div className="card-header">
+          <span className="card-icon">🖼️</span>
+          <h2>展示图片</h2>
+        </div>
+        <div className="card-body card-body-grid">
+          <button
+            className="btn btn-image"
+            disabled={loading !== null}
+            onClick={() => handleAction('展示图片1', () => api.showImage('1'))}
+          >
+            <span className="btn-icon">📷</span>
+            <span className="btn-text">{loading === '展示图片1' ? '...' : '图片 1'}</span>
+          </button>
+          <button
+            className="btn btn-image"
+            disabled={loading !== null}
+            onClick={() => handleAction('展示图片31', () => api.showImage('31'))}
+          >
+            <span className="btn-icon">📷</span>
+            <span className="btn-text">{loading === '展示图片31' ? '...' : '图片 31'}</span>
+          </button>
+          <button
+            className="btn btn-image"
+            disabled={loading !== null}
+            onClick={() => handleAction('展示图片32', () => api.showImage('32'))}
+          >
+            <span className="btn-icon">📷</span>
+            <span className="btn-text">{loading === '展示图片32' ? '...' : '图片 32'}</span>
+          </button>
+          <button
+            className="btn btn-image"
+            disabled={loading !== null}
+            onClick={() => handleAction('展示图片51', () => api.showImage('51'))}
+          >
+            <span className="btn-icon">📷</span>
+            <span className="btn-text">{loading === '展示图片51' ? '...' : '图片 51'}</span>
+          </button>
+          <button
+            className="btn btn-image"
+            disabled={loading !== null}
+            onClick={() => handleAction('展示图片52', () => api.showImage('52'))}
+          >
+            <span className="btn-icon">📷</span>
+            <span className="btn-text">{loading === '展示图片52' ? '...' : '图片 52'}</span>
+          </button>
+        </div>
+        <div className="card-footer">
+          <button
+            className="btn btn-outline"
+            disabled={loading !== null}
+            onClick={() => handleAction('关闭展示图片', api.hideImage)}
+          >
+            <span className="btn-icon">✕</span>
+            <span className="btn-text">{loading === '关闭展示图片' ? '处理中...' : '关闭展示图片'}</span>
+          </button>
+        </div>
+      </section>
+
+      {/* 二维码控制 */}
+      <section className="card">
+        <div className="card-header">
+          <span className="card-icon">📱</span>
+          <h2>二维码</h2>
+        </div>
+        <div className="card-body card-body-row">
+          <button
+            className="btn btn-qrcode-show"
+            disabled={loading !== null}
+            onClick={() => handleAction('展示二维码', () => api.showQRCode(''))}
+          >
+            <span className="btn-icon">📲</span>
+            <span className="btn-text">{loading === '展示二维码' ? '...' : '展示二维码'}</span>
+          </button>
+          <button
+            className="btn btn-qrcode-hide"
+            disabled={loading !== null}
+            onClick={() => handleAction('隐藏二维码', api.hideQRCode)}
+          >
+            <span className="btn-icon">✕</span>
+            <span className="btn-text">{loading === '隐藏二维码' ? '...' : '隐藏二维码'}</span>
+          </button>
+        </div>
+      </section>
+
       {/* 大决战 */}
       <section className="card">
         <div className="card-header">
